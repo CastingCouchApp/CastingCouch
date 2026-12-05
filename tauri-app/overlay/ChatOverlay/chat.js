@@ -92,15 +92,12 @@
   }
 
   // Chat content comes from Twitch users: build DOM nodes, never HTML strings.
+  // Only absolute http(s) image URLs (Twitch CDN); rejects javascript:, data: and relative values.
+  const SAFE_IMAGE_URL = /^https?:\/\/[^\s"'<>]+$/i;
+
   function safeImageUrl(value) {
     const raw = String(value ?? "").trim();
-    if (!raw) return "";
-    try {
-      const url = new URL(raw, location.href);
-      return url.protocol === "https:" || url.protocol === "http:" ? raw : "";
-    } catch {
-      return "";
-    }
+    return SAFE_IMAGE_URL.test(raw) ? raw : "";
   }
 
   function image(className, url, alt, title) {
