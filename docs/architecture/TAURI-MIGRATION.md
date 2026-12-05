@@ -80,6 +80,12 @@ Ausgeführt nach Nutzerentscheidung „WPF komplett entfernen“:
 - Datenkompatibilität bleibt: gleicher Datenordner, `settings.json` Schema 2, Legacy-Import mit Vorschau.
 - Bestehende WPF-Installationen erhalten kein automatisches Update mehr (kein `update-manifest.json`); Umstieg einmalig per Tauri-Setup, siehe [User-Guide](../guides/TAURI-USER-MIGRATION.md).
 
+Nachweis nach dem Cutover (5. Dezember 2026, macOS):
+
+- Lokal grün: Canvas-Overlay (Typecheck, 115 Tests, Bundle), Frontend (231 Tests, `tsc`, Vite-Build, Command-Contract-Check), `cargo test --workspace`.
+- Release-Bundle (`tauri build --bundles app`) mit `CASTINGCOUCH_DATA_ROOT` gestartet: `/health`, `/editor/default`, `/view/default`, `/chat` (Chat-Overlay), `/canvas/shared/runtime.js`, `/canvas/editor/editor.js`, `/chat/config` und `/extensions` liefern 200 aus den nach `tauri-app/overlay/` verschobenen, eingebetteten Assets.
+- Workflows strukturell geprüft (Job-Abhängigkeiten, Arbeitsverzeichnisse, Skript- und Lockfile-Pfade, keine .NET-Referenzen). Ausführung in GitHub Actions und der PowerShell-Skripte steht bis zum nächsten Push aus.
+
 ### Erster Cutover-Versuch (Phase 6, gestoppt 30. August 2026)
 
 Damals nicht ausgeführt, weil Overlay/OBS/Twitch nicht feature-paritätisch waren. Die folgenden Blocker sind inzwischen behoben (siehe [Feature-Matrix](TAURI-FEATURE-PARITY.md)).
