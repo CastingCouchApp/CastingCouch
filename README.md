@@ -60,7 +60,7 @@ Architektur und Migrationshistorie: [`docs/architecture/TAURI-MIGRATION.md`](doc
 - **Release:** `.github/workflows/release.yml` — bei Tag `v*` oder manuell: NSIS/MSI (Windows), DMG (macOS), signierte `update-manifest-tauri-win.json`/`update-manifest-tauri-macos.json`, GitHub-Release
 
 ```bash
-git tag "v<version>"          # <version> = version.json → version, z. B. 8.0.0-beta3
+git tag "v<version>"          # <version> = version.json → version, z. B. 0.1.0
 git push origin "v<version>"
 ```
 

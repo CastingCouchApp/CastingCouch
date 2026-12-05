@@ -6,7 +6,7 @@ RSA-SHA256-Prüfung für Update-Manifeste sowie SHA-256- und Größenprüfung f�
 
 **ProductId ist immer `CreatorControlSuite`** (unverändert seit der WPF-App, gleicher RSA-Public-Key).
 
-Der Settings-Kanal `Alpha` / `Beta` / `Stable` kommt aus der Versionsnummer (`8.0.0-beta1` → Beta) und liegt in `settings.json`.
+Der Settings-Kanal `Alpha` / `Beta` / `Stable` kommt aus der Versionsnummer (`0.2.0-beta.1` → Beta, `0.1.0` → Stable) und liegt in `settings.json`.
 
 | Plattform | Manifest-Asset | Paket |
 |--------|----------------|-------|

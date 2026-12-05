@@ -1,5 +1,5 @@
 {
-  "version": "8.0.0-beta2",
-  "tauriVersion": "8.0.0-beta.2",
-  "channel": "beta"
+  "version": "0.1.0",
+  "tauriVersion": "0.1.0",
+  "channel": "stable"
 }

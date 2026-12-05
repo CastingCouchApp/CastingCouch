@@ -1,6 +1,6 @@
-# Umstieg von der WPF-App auf CastingCouch 8 (Tauri)
+# Umstieg von der WPF-App auf die Tauri-App
 
-Ab CastingCouch 8 gibt es nur noch die Tauri-App (Windows + macOS). Die frühere WPF-App wird nicht mehr weiterentwickelt und erhält keine Updates mehr.
+Ab Version 0.1.0 (neue Versionsreihe) gibt es nur noch die Tauri-App (Windows + macOS). Die frühere WPF-App wird nicht mehr weiterentwickelt und erhält keine Updates mehr.
 
 ## Umstieg
 
@@ -9,7 +9,7 @@ Ab CastingCouch 8 gibt es nur noch die Tauri-App (Windows + macOS). Die frühere
 3. CastingCouch starten. Vorhandene Daten werden ohne Einrichtungsassistent übernommen.
 4. Optional: die alte WPF-App deinstallieren. Der Datenordner bleibt dabei erhalten.
 
-Die WPF-App findet kein Update auf Version 8, weil Releases kein `update-manifest.json` für WPF mehr enthalten. Der Umstieg ist deshalb einmalig manuell.
+Die WPF-App und frühere Tauri-Testversionen (8.0.0-beta.x) finden kein Update auf 0.1.0: Releases enthalten kein WPF-`update-manifest.json` mehr, und 0.1.0 ist numerisch kleiner als 8.0.0. Der Umstieg ist deshalb einmalig manuell. Unter Windows ggf. die alte MSI-Installation vorher deinstallieren, weil MSI kein Downgrade der Versionsnummer zulässt.
 
 ## Daten
 

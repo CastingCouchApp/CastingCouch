@@ -66,11 +66,11 @@ Nur wenn Schritt 2 und 3 grün sind: weiter. Sonst bei Schritt 2/3 bleiben.
 
 Quelle der Wahrheit: `version.json` (`version` für Tag/Changelog, `tauriVersion` als SemVer für den Bundler).
 
-Aktuelles Schema: `8.0.0-betaN` ↔ `8.0.0-beta.N` (Beispiel: `8.0.0-beta1` / `8.0.0-beta.1`).
+Aktuelles Schema: SemVer ab `0.1.0` (neue Versionsreihe der Tauri-App seit dem Cutover); `version` und `tauriVersion` sind gleich. Vorabversionen bei Bedarf als `0.2.0-beta.1`.
 
 1. Nächste Version ermitteln:
-   - Default: `betaN` → `beta(N+1)`
-   - Explizite User-Version hat Vorrang (z. B. `8.0.0`, `8.0.0-beta1`)
+   - Default: Patch erhöhen (`0.1.0` → `0.1.1`)
+   - Explizite User-Version hat Vorrang (z. B. `0.2.0`)
 2. `version.json` (`version` + `tauriVersion`) anpassen; `pwsh ./scripts/sync-tauri-version.ps1` ausführen (schreibt `tauri.conf.json` und `tauri-app/package.json`).
 3. Changelog anlegen: `docs/changelogs/CHANGELOG-<version>.md` mit kurzer Zusammenfassung der Änderungen seit dem letzten Release-Commit.
 4. Keine anderen Dateien „auf Verdacht“ bump’en.

@@ -28,7 +28,7 @@ tauri-app/
   overlay/ChatOverlay    Standalone-Chat-Overlay (`/chat`)
   overlay/ytmusic-bridge.js  YouTube-Music-Bookmarklet
   src-tauri/keys         Öffentlicher Update-Schlüssel
-version.json             Versionsquelle (`8.0.0-beta1` ↔ SemVer `8.0.0-beta.1`)
+version.json             Versionsquelle (SemVer, neue Reihe ab `0.1.0`)
 ```
 
 ## Kommunikationsverträge
@@ -125,5 +125,6 @@ Kein `channel.chat.message` / delete / clear → Overlay-Chat tot. Helix nur `GE
 ## Versionen
 
 - Quelle: `version.json` (`version` = Release-/Tag-Version, `tauriVersion` = SemVer für Bundler)
+- Neue Versionsreihe ab `0.1.0` (Nutzerentscheidung 5. Dezember 2026). Frühere Releases hießen `8.0.0-beta1`/`-beta2` (WPF); Installationen mit 8.0.0-beta.x erkennen 0.1.0 nicht als Update und werden einmalig neu installiert.
 - Abgeleitet: `tauri-app/src-tauri/tauri.conf.json` und `tauri-app/package.json`
 - Sync: `./scripts/sync-tauri-version.ps1`

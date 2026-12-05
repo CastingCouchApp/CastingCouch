@@ -10,7 +10,7 @@ resolver = "2"
 
 [package]
 name = "castingcouch"
-version = "8.0.0-beta.2"
+version = "0.1.0"
 description = "CastingCouch — Creator Control Suite (Tauri)"
 authors = ["CastingCouch"]
 edition = "2021"
