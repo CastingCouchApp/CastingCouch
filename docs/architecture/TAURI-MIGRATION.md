@@ -1,6 +1,6 @@
 # Tauri-Migration — Status und Verträge
 
-Stand: 6. September 2026
+Stand: 5. Dezember 2026 — alle Pakete des verbindlichen Umfangs sind implementiert und automatisiert geprüft; offen sind die installierte Windows-/macOS-Abnahme und die Cutover-Entscheidung.
 
 Aktueller Umsetzungs- und Abnahmestand: [`TAURI-FEATURE-PARITY.md`](TAURI-FEATURE-PARITY.md).
 Verbindliches Arbeitsziel und nächste Meilensteine: [`TAURI-IMPLEMENTATION-PLAN.md`](TAURI-IMPLEMENTATION-PLAN.md).
@@ -9,7 +9,7 @@ Die folgende Bestandsaufnahme vom August beschreibt den Ausgangspunkt; ihre Stub
 Historische Agent-Prompts: [`TAURI-PHASE-PROMPTS.md`](TAURI-PHASE-PROMPTS.md). Für die aktuelle Fortsetzung gelten Umsetzungsplan und Feature-Matrix.
 
 CastingCouch wird strangler-artig von WPF/.NET 10 nach **Tauri 2** (Windows + macOS) portiert.
-Die WPF-App bleibt bis zur Feature-Parität das produktive Release; `tauri-app/` ist der neue Stack.
+Die WPF-App bleibt bis zur installierten Abnahme und Cutover-Entscheidung das produktive Release; `tauri-app/` ist der neue Stack.
 
 ## Layout
 

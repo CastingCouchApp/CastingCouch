@@ -22,6 +22,7 @@ import { applyThemeId, type AppSettings } from "../../lib/app-settings";
 
 import { queryKeys, tauriInvoke } from "../../lib/api";
 import { AppCloseNotice } from "./AppCloseNotice";
+import { TitleBarWidgets } from "./TitleBarWidgets";
 
 const nav = [
     { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -101,6 +102,8 @@ export function AppShell() {
                         Spotify.
                     </div>
                 )}
+
+                <TitleBarWidgets />
 
                 <Outlet />
             </main>

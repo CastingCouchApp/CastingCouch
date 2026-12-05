@@ -15,7 +15,8 @@ pub const CURRENT_PRIVACY_VERSION: &str = "draft-2026-07-13";
 /// Same as `FirstRunService.CurrentWizardVersion`.
 pub const CURRENT_WIZARD_VERSION: i32 = 1;
 
-const EULA_TEXT: &str = include_str!("../../../../../src/CreatorControlSuite.App/Legal/EULA-DRAFT.txt");
+const EULA_TEXT: &str =
+    include_str!("../../../../../src/CreatorControlSuite.App/Legal/EULA-DRAFT.txt");
 const PRIVACY_TEXT: &str =
     include_str!("../../../../../src/CreatorControlSuite.App/Legal/PRIVACY-DRAFT.txt");
 
@@ -182,16 +183,36 @@ impl FirstRunDraft {
             next[section][key] = value;
         };
         let channel = self.channel_name.trim();
-        set(&mut next, "Branding", "DisplayName", json!(self.display_name.trim()));
+        set(
+            &mut next,
+            "Branding",
+            "DisplayName",
+            json!(self.display_name.trim()),
+        );
         set(&mut next, "Branding", "ChannelName", json!(channel));
         set(&mut next, "Twitch", "ChannelName", json!(channel));
         set(&mut next, "Obs", "Host", json!(self.obs_host.trim()));
         set(&mut next, "Obs", "Port", json!(self.obs_port));
-        set(&mut next, "Obs", "StartScene", json!(self.start_scene.trim()));
+        set(
+            &mut next,
+            "Obs",
+            "StartScene",
+            json!(self.start_scene.trim()),
+        );
         set(&mut next, "Obs", "LiveScene", json!(self.live_scene.trim()));
-        set(&mut next, "Obs", "PauseScene", json!(self.pause_scene.trim()));
+        set(
+            &mut next,
+            "Obs",
+            "PauseScene",
+            json!(self.pause_scene.trim()),
+        );
         set(&mut next, "Obs", "EndScene", json!(self.end_scene.trim()));
-        set(&mut next, "Overlay", "RootPath", json!(self.overlay_root.trim()));
+        set(
+            &mut next,
+            "Overlay",
+            "RootPath",
+            json!(self.overlay_root.trim()),
+        );
         Ok(next)
     }
 }
@@ -212,7 +233,10 @@ impl SetupStore {
             Ok(bytes) => serde_json::from_slice(&bytes)
                 .map_err(|e| format!("{} ist beschädigt: {e}", path.display())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
-            Err(e) => Err(format!("{} konnte nicht gelesen werden: {e}", path.display())),
+            Err(e) => Err(format!(
+                "{} konnte nicht gelesen werden: {e}",
+                path.display()
+            )),
         }
     }
 
@@ -363,12 +387,21 @@ mod tests {
         assert_eq!(draft.obs_port, 4455);
         draft.display_name = " ".into();
         draft.obs_port = 0;
-        assert_eq!(draft.validate().unwrap_err(), "Bitte einen Anzeigenamen eintragen.");
+        assert_eq!(
+            draft.validate().unwrap_err(),
+            "Bitte einen Anzeigenamen eintragen."
+        );
         draft.display_name = "Couch".into();
-        assert_eq!(draft.validate().unwrap_err(), "Bitte einen gültigen OBS-Port eintragen.");
+        assert_eq!(
+            draft.validate().unwrap_err(),
+            "Bitte einen gültigen OBS-Port eintragen."
+        );
         draft.obs_port = 4460;
         draft.pause_scene = "".into();
-        assert_eq!(draft.validate().unwrap_err(), "Bitte alle OBS-Szenennamen eintragen.");
+        assert_eq!(
+            draft.validate().unwrap_err(),
+            "Bitte alle OBS-Szenennamen eintragen."
+        );
         draft.pause_scene = " BRB ".into();
         draft.channel_name = " couchchannel ".into();
         let next = draft.apply(&settings).unwrap();

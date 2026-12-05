@@ -1,3 +1,4 @@
+mod desktop;
 mod runtime;
 mod stream_end_host;
 use ccs_core::{
@@ -1384,7 +1385,11 @@ async fn obs_audio(
     match &result {
         Ok(batch) => state.notifications.record(
             &batch.message,
-            if batch.failed.is_empty() { "Info" } else { "Warnung" },
+            if batch.failed.is_empty() {
+                "Info"
+            } else {
+                "Warnung"
+            },
         ),
         Err(error) => state
             .notifications
@@ -1394,7 +1399,11 @@ async fn obs_audio(
 }
 #[tauri::command]
 async fn obs_audio_profiles(state: State<'_, AppState>) -> Result<Vec<Value>, String> {
-    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let settings = state
+        .settings
+        .read_value()
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(ccs_modules::obs::audio_profiles::profiles(&settings))
 }
 async fn edit_obs_audio_profiles(
@@ -1403,7 +1412,11 @@ async fn edit_obs_audio_profiles(
     entries: Option<&[ccs_modules::obs::AudioProfileEntry]>,
 ) -> Result<Vec<Value>, String> {
     let _mutation = state.settings_mutation.lock().await;
-    let original = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let original = state
+        .settings
+        .read_value()
+        .await
+        .map_err(|e| e.to_string())?;
     let edited = ccs_modules::obs::audio_profiles::with_profile(&original, name, entries)
         .map_err(|e| e.to_string())?;
     let saved = state
@@ -1444,7 +1457,11 @@ async fn apply_obs_audio_profile(
     state: State<'_, AppState>,
     name: String,
 ) -> Result<ccs_modules::obs::AudioBatchResult, String> {
-    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let settings = state
+        .settings
+        .read_value()
+        .await
+        .map_err(|e| e.to_string())?;
     let entries = ccs_modules::obs::audio_profiles::profile_entries(&settings, &name)
         .map_err(|e| e.to_string())?;
     let result = state
@@ -1457,7 +1474,11 @@ async fn apply_obs_audio_profile(
             "OBS-Audio-Profil „{name}“ angewendet: {} Quellen.",
             result.applied
         ),
-        if result.failed.is_empty() { "Info" } else { "Warnung" },
+        if result.failed.is_empty() {
+            "Info"
+        } else {
+            "Warnung"
+        },
     );
     Ok(result)
 }
@@ -1775,6 +1796,10 @@ async fn save_settings_impl(
         state.hub.live.data.write().unwrap()["serverError"] = Value::Null;
     }
     let next: AppSettings = serde_json::from_value(saved).map_err(|e| e.to_string())?;
+    desktop::set_minimize_to_tray(next.general.minimize_to_tray);
+    let autostart_warning = (old.general.start_with_windows != next.general.start_with_windows)
+        .then(|| desktop::apply_autostart(next.general.start_with_windows).err())
+        .flatten();
     if serde_json::to_value(&old.overlay.chat).map_err(|e| e.to_string())?
         != serde_json::to_value(&next.overlay.chat).map_err(|e| e.to_string())?
     {
@@ -1804,6 +1829,9 @@ async fn save_settings_impl(
         state.alerts.clear_queue().await;
     }
     let mut warnings = Vec::<String>::new();
+    if let Some(error) = autostart_warning {
+        warnings.push(format!("Einstellungen gespeichert; {error}"));
+    }
     if old.overlay.root_path != next.overlay.root_path {
         if let Err(error) = state
             .hub
@@ -2507,15 +2535,20 @@ async fn apply_update(state: State<'_, AppState>) -> Result<String, String> {
         .and_then(|exe| exe.parent().map(|p| p.to_path_buf()))
         .ok_or_else(|| "Installationsordner nicht ermittelbar.".to_string())?;
     let current_version = env!("CARGO_PKG_VERSION");
-    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let settings = state
+        .settings
+        .read_value()
+        .await
+        .map_err(|e| e.to_string())?;
     if settings["Updates"]["BackupBeforeUpdate"].as_bool() != Some(false) {
         let _mutation = state.settings_mutation.lock().await;
         let backup = backup_service(&state)
             .create(current_version, "Vor Update")
             .map_err(|e| format!("Backup vor Update fehlgeschlagen; Update abgebrochen: {e}"))?;
-        state
-            .notifications
-            .record(&format!("Backup vor Update erstellt: {}", backup.id), "Info");
+        state.notifications.record(
+            &format!("Backup vor Update erstellt: {}", backup.id),
+            "Info",
+        );
     }
     apply_verified_update(
         &package,
@@ -2546,9 +2579,7 @@ async fn list_backups(
     blocking(move || service.list()).await
 }
 #[tauri::command]
-async fn create_backup(
-    state: State<'_, AppState>,
-) -> Result<ccs_core::backup::BackupInfo, String> {
+async fn create_backup(state: State<'_, AppState>) -> Result<ccs_core::backup::BackupInfo, String> {
     let _mutation = state.settings_mutation.lock().await;
     let service = backup_service(&state);
     let result = blocking(move || service.create(env!("CARGO_PKG_VERSION"), "Manuell")).await;
@@ -2587,9 +2618,10 @@ async fn restore_backup(
             ),
             "Info",
         ),
-        Err(error) => state
-            .notifications
-            .record(&format!("Wiederherstellung fehlgeschlagen: {error}"), "Fehler"),
+        Err(error) => state.notifications.record(
+            &format!("Wiederherstellung fehlgeschlagen: {error}"),
+            "Fehler",
+        ),
     }
     result
 }
@@ -2608,16 +2640,21 @@ async fn preview_legacy_import(
     state: State<'_, AppState>,
     source_path: String,
 ) -> Result<ccs_core::legacy_migration::LegacyImportPlan, String> {
-    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let settings = state
+        .settings
+        .read_value()
+        .await
+        .map_err(|e| e.to_string())?;
     ccs_core::legacy_migration::plan(std::path::Path::new(&source_path), &settings)
 }
 #[tauri::command]
-async fn import_legacy(
-    state: State<'_, AppState>,
-    source_path: String,
-) -> Result<Value, String> {
+async fn import_legacy(state: State<'_, AppState>, source_path: String) -> Result<Value, String> {
     let _mutation = state.settings_mutation.lock().await;
-    let original = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let original = state
+        .settings
+        .read_value()
+        .await
+        .map_err(|e| e.to_string())?;
     let plan = ccs_core::legacy_migration::plan(std::path::Path::new(&source_path), &original)?;
     if plan.imported_items.is_empty() {
         return Err("Keine importierbaren Daten gefunden.".into());
@@ -2636,7 +2673,11 @@ async fn import_legacy(
             "Migration abgeschlossen. Importiert: {}",
             plan.imported_items.join(", ")
         ),
-        if plan.warnings.is_empty() { "Info" } else { "Warnung" },
+        if plan.warnings.is_empty() {
+            "Info"
+        } else {
+            "Warnung"
+        },
     );
     Ok(json!({"plan":plan,"backup":backup}))
 }
@@ -2647,12 +2688,21 @@ async fn readiness_facts<R: tauri::Runtime>(
 ) -> ccs_core::diagnostics::ReadinessFacts {
     let setup = ccs_core::setup::SetupStore::new(&state.paths.data_root);
     let settings_error = match state.settings.load().await {
-        Ok(settings) => ccs_core::store::validate_settings(&settings).err().map(|e| e.to_string()),
+        Ok(settings) => ccs_core::store::validate_settings(&settings)
+            .err()
+            .map(|e| e.to_string()),
         Err(error) => Some(error.to_string()),
     };
     let overlay_error = {
         let server = state.overlay.lock().await;
-        let data_error = state.hub.live.data.read().unwrap().get("serverError").cloned();
+        let data_error = state
+            .hub
+            .live
+            .data
+            .read()
+            .unwrap()
+            .get("serverError")
+            .cloned();
         match (server.as_ref().is_some_and(|s| s.is_running()), data_error) {
             (_, Some(Value::String(error))) => Some(error),
             (true, _) => None,
@@ -2669,7 +2719,10 @@ async fn readiness_facts<R: tauri::Runtime>(
         log_error: logging::sink().and_then(|sink| sink.last_error()),
         overlay_error,
         update_key_valid: ccs_core::updates::update_public_key_valid(),
-        recent_crash_reports: ccs_core::diagnostics::recent_crash_reports(&state.paths.crash_reports, 7),
+        recent_crash_reports: ccs_core::diagnostics::recent_crash_reports(
+            &state.paths.crash_reports,
+            7,
+        ),
     }
 }
 #[tauri::command]
@@ -2708,7 +2761,8 @@ async fn export_logs(path: String) -> Result<usize, String> {
         let mut entries = sink.read_recent(5000)?;
         entries.reverse();
         let text: Vec<String> = entries.iter().map(logging::LogEntry::to_text).collect();
-        std::fs::write(&path, text.join("\n")).map_err(|e| format!("Logs konnten nicht exportiert werden: {e}"))?;
+        std::fs::write(&path, text.join("\n"))
+            .map_err(|e| format!("Logs konnten nicht exportiert werden: {e}"))?;
         Ok(entries.len())
     })
     .await
@@ -2721,7 +2775,11 @@ async fn create_support_package<R: tauri::Runtime>(
 ) -> Result<Vec<String>, String> {
     let facts = readiness_facts(&app, &state).await;
     let readiness = ccs_core::diagnostics::evaluate(&facts);
-    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let settings = state
+        .settings
+        .read_value()
+        .await
+        .map_err(|e| e.to_string())?;
     let logs = match logging::sink() {
         Some(sink) => sink.read_recent(5000).unwrap_or_default(),
         None => vec![],
@@ -2793,6 +2851,14 @@ pub fn run() {
                 *app.state::<StartupState>().0.lock().unwrap() = Some(error.to_string());
             }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" && desktop::minimize_to_tray() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             launch_service,
@@ -2980,6 +3046,10 @@ pub fn run() {
                     });
                 }
             }
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = &event {
+                desktop::show_main_window(app);
+            }
             if matches!(event, tauri::RunEvent::Exit) {
                 if let Some(state) = app.try_state::<AppState>() {
                     if let Err(error) = state.hub.flush_history() {
@@ -3000,15 +3070,22 @@ async fn setup_snapshot<R: tauri::Runtime>(
 ) -> Result<Value, String> {
     let store = ccs_core::setup::SetupStore::new(&state.paths.data_root);
     let mut warnings = vec![];
-    let consent_required = store.legal_consent().map(|c| c.required()).unwrap_or_else(|e| {
-        warnings.push(e);
-        true
-    });
+    let consent_required = store
+        .legal_consent()
+        .map(|c| c.required())
+        .unwrap_or_else(|e| {
+            warnings.push(e);
+            true
+        });
     let first_run_required = store.first_run().map(|f| f.required()).unwrap_or_else(|e| {
         warnings.push(e);
         true
     });
-    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let settings = state
+        .settings
+        .read_value()
+        .await
+        .map_err(|e| e.to_string())?;
     let installation = app
         .try_state::<InstallationInfo>()
         .and_then(|info| info.0.lock().unwrap().clone());
@@ -3057,7 +3134,11 @@ async fn complete_first_run<R: tauri::Runtime>(
     }
     {
         let _mutation = state.settings_mutation.lock().await;
-        let original = state.settings.read_value().await.map_err(|e| e.to_string())?;
+        let original = state
+            .settings
+            .read_value()
+            .await
+            .map_err(|e| e.to_string())?;
         let edited = draft.apply(&original)?;
         state
             .settings
@@ -3078,7 +3159,10 @@ fn update_completion_notice(
     transition.is_upgrade.then(|| {
         format!(
             "Update abgeschlossen: {} → {}.",
-            transition.previous_version.as_deref().unwrap_or("unbekannt"),
+            transition
+                .previous_version
+                .as_deref()
+                .unwrap_or("unbekannt"),
             transition.current_version
         )
     })
@@ -3113,9 +3197,15 @@ fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     paths.ensure_dirs().map_err(|e| e.to_string())?;
     let _ = logging::init_logging(&paths.logs);
     let lock = Some(SingleInstanceLock::acquire(&paths.lock_file)?);
-    logging::install_crash_reporter(paths.crash_reports.clone(), env!("CARGO_PKG_VERSION").into());
-    let unexpected_end =
-        logging::begin_session(&paths.data_root, &paths.crash_reports, env!("CARGO_PKG_VERSION"));
+    logging::install_crash_reporter(
+        paths.crash_reports.clone(),
+        env!("CARGO_PKG_VERSION").into(),
+    );
+    let unexpected_end = logging::begin_session(
+        &paths.data_root,
+        &paths.crash_reports,
+        env!("CARGO_PKG_VERSION"),
+    );
     if let Some(report) = &unexpected_end {
         warn!(report = %report.display(), "Vorherige Sitzung wurde unerwartet beendet");
     }
@@ -3126,6 +3216,10 @@ fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let secrets_dyn: Arc<dyn SecretStore> = secrets.clone();
 
     let loaded = tauri::async_runtime::block_on(settings.load())?;
+    desktop::set_minimize_to_tray(loaded.general.minimize_to_tray);
+    if let Err(error) = desktop::install_tray(app.handle()) {
+        warn!(%error, "Infobereich-Symbol konnte nicht erstellt werden");
+    }
     let overlay_port = loaded.overlay.web_server_port;
     let overlay_server = tauri::async_runtime::block_on(OverlayServer::start(
         settings.clone(),

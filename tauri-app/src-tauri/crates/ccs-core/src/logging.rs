@@ -124,7 +124,11 @@ impl LogSink {
         if open.size >= MAX_FILE_BYTES {
             let rotated = self.dir.join(format!(
                 "suite-{}.jsonl",
-                entry.timestamp.format("%Y%m%d-%H%M%S%.3f").to_string().replace('.', "")
+                entry
+                    .timestamp
+                    .format("%Y%m%d-%H%M%S%.3f")
+                    .to_string()
+                    .replace('.', "")
             ));
             std::fs::rename(&path, rotated).map_err(|e| e.to_string())?;
             open.file = OpenOptions::new()
@@ -150,7 +154,9 @@ impl LogSink {
                 })
                 .map(|e| {
                     (
-                        e.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH),
+                        e.metadata()
+                            .and_then(|m| m.modified())
+                            .unwrap_or(std::time::UNIX_EPOCH),
                         e.path(),
                     )
                 })
@@ -168,7 +174,7 @@ impl LogSink {
                     .filter(|e| !e.category.is_empty() && !e.message.is_empty()),
             );
         }
-        entries.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+        entries.sort_by_key(|entry| std::cmp::Reverse(entry.timestamp));
         entries.truncate(max);
         Ok(entries)
     }
@@ -240,9 +246,7 @@ pub fn sink() -> Option<Arc<LogSink>> {
 
 pub fn init_logging(log_dir: &Path) -> Result<Arc<LogSink>, std::io::Error> {
     std::fs::create_dir_all(log_dir)?;
-    let sink = SINK
-        .get_or_init(|| Arc::new(LogSink::new(log_dir)))
-        .clone();
+    let sink = SINK.get_or_init(|| Arc::new(LogSink::new(log_dir))).clone();
     let filter = || EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     tracing_subscriber::registry()
         .with(
@@ -287,7 +291,11 @@ pub fn write_crash_report(
         id: uuid::Uuid::new_v4().to_string(),
         timestamp: now,
         application_version: version.into(),
-        operating_system: format!("{} {}", std::env::consts::OS, sysinfo::System::os_version().unwrap_or_default()),
+        operating_system: format!(
+            "{} {}",
+            std::env::consts::OS,
+            sysinfo::System::os_version().unwrap_or_default()
+        ),
         runtime_version: "Tauri/Rust".into(),
         process_architecture: std::env::consts::ARCH.into(),
         exception_type: kind.into(),
@@ -393,7 +401,10 @@ mod tests {
         assert_eq!(first["category"], "Spotify.WebApi");
         assert_eq!(first["message"], "first Authorization: Bearer [REDACTED]");
         assert_eq!(first["properties"]["accessToken"], "[REDACTED]");
-        assert_eq!(first["properties"]["endpoint"], "/v1/me?access_token=[REDACTED]");
+        assert_eq!(
+            first["properties"]["endpoint"],
+            "/v1/me?access_token=[REDACTED]"
+        );
         assert_eq!(first["properties"]["statusCode"], 200);
         assert!(first["timestamp"].is_string());
         std::fs::write(dir.path().join("suite-20200101.jsonl"), "garbage\n{\"timestamp\":\"2020-01-01T00:00:00+00:00\",\"level\":\"Error\",\"category\":\"Old\",\"message\":\"old\"}\n").unwrap();
@@ -401,7 +412,9 @@ mod tests {
         assert_eq!(recent[0].message, "second");
         assert_eq!(recent.last().unwrap().message, "old");
         assert_eq!(sink.read_recent(1).unwrap().len(), 1);
-        assert!(recent[0].to_text().contains("[Information] Spotify.WebApi: second"));
+        assert!(recent[0]
+            .to_text()
+            .contains("[Information] Spotify.WebApi: second"));
     }
 
     #[test]
@@ -433,7 +446,8 @@ mod tests {
         end_session(dir.path());
         assert!(!dir.path().join(SESSION_MARKER).exists());
         let path = write_crash_report(&crash, "8.0.1", "panic", "token=abc", "", "ctx").unwrap();
-        let json: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let json: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         assert_eq!(json["Message"], "token=[REDACTED]");
     }
 }

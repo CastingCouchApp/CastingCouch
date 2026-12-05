@@ -91,7 +91,9 @@ function SettingsPage() {
                 }
                 saving={save.isPending}
             />
-            <Profiles onApplied={() => setProfileRevision(value => value + 1)} />
+            <Profiles
+                onApplied={() => setProfileRevision((value) => value + 1)}
+            />
             <DataBackup />
             <LegalDocuments />
         </>
@@ -163,30 +165,39 @@ function SettingsForm({
                 </form.Field>
                 <form.Field name="General.ThemeId">
                     {(field) => (
-                        <label className="block text-sm">
-                            Theme
-                            <select
-                                className={selectClass}
-                                value={field.state.value}
-                                onChange={(e) => {
-                                    field.handleChange(e.target.value);
-                                    applyThemeId(e.target.value);
-                                }}
+                        <div>
+                            <label className="block text-sm">
+                                Theme
+                                <select
+                                    className={selectClass}
+                                    value={field.state.value}
+                                    onChange={(e) => {
+                                        field.handleChange(e.target.value);
+                                        applyThemeId(e.target.value);
+                                    }}
+                                >
+                                    {THEME_CATALOG.map((t) => (
+                                        <option key={t.id} value={t.id}>
+                                            {t.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <span
+                                data-testid="theme-description"
+                                className="mt-1 block text-xs text-muted"
                             >
-                                {THEME_CATALOG.map((t) => (
-                                    <option key={t.id} value={t.id}>
-                                        {t.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                                {THEME_CATALOG.find(
+                                    (t) => t.id === field.state.value,
+                                )?.description ?? ""}
+                            </span>
+                        </div>
                     )}
                 </form.Field>
                 <form.Field name="General.StartWithWindows">
                     {(field) => (
                         <Checkbox
-                            disabled
-                            label="Mit Windows starten (noch nicht verfügbar)"
+                            label="Mit dem Betriebssystem starten"
                             checked={field.state.value}
                             onChange={field.handleChange}
                         />
@@ -195,8 +206,7 @@ function SettingsForm({
                 <form.Field name="General.MinimizeToTray">
                     {(field) => (
                         <Checkbox
-                            disabled
-                            label="Beim Schließen in den Infobereich minimieren (noch nicht verfügbar)"
+                            label="Beim Schließen in den Infobereich minimieren"
                             checked={field.state.value}
                             onChange={field.handleChange}
                         />
@@ -205,8 +215,7 @@ function SettingsForm({
                 <form.Field name="General.TitleBarWidgetCardsEnabled">
                     {(field) => (
                         <Checkbox
-                            disabled
-                            label="TitleBar-Widgets als Cards darstellen (noch nicht verfügbar)"
+                            label="TitleBar-Widgets als Cards darstellen"
                             checked={field.state.value}
                             onChange={field.handleChange}
                         />
@@ -392,7 +401,13 @@ function SettingsForm({
             <Card className="space-y-3">
                 <h2 className="text-lg font-medium">Spotify</h2>
                 <form.Field name="Spotify.ExecutablePath">
-                    {(field) => <TextField label="Programmpfad zu Spotify" value={field.state.value ?? ""} onChange={field.handleChange}/>}
+                    {(field) => (
+                        <TextField
+                            label="Programmpfad zu Spotify"
+                            value={field.state.value ?? ""}
+                            onChange={field.handleChange}
+                        />
+                    )}
                 </form.Field>
                 <form.Field name="Spotify.ClientId">
                     {(field) => (
@@ -500,7 +515,12 @@ function SettingsForm({
                     )}
                 </form.Field>
                 <form.Field name="Overlay.Chat">
-                    {(field) => <ChatAppearanceSettings value={field.state.value} onChange={field.handleChange} />}
+                    {(field) => (
+                        <ChatAppearanceSettings
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                        />
+                    )}
                 </form.Field>
             </Card>
 

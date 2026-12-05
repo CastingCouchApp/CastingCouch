@@ -33,11 +33,15 @@ pub struct LegacyImportPlan {
 
 /// Same three locations as C#: Documents, LocalAppData and AppData (roaming).
 pub fn default_roots() -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = [dirs::document_dir(), dirs::data_local_dir(), dirs::data_dir()]
-        .into_iter()
-        .flatten()
-        .map(|dir| dir.join("StreamingSuite"))
-        .collect();
+    let mut roots: Vec<PathBuf> = [
+        dirs::document_dir(),
+        dirs::data_local_dir(),
+        dirs::data_dir(),
+    ]
+    .into_iter()
+    .flatten()
+    .map(|dir| dir.join("StreamingSuite"))
+    .collect();
     roots.dedup();
     roots
 }
@@ -135,7 +139,12 @@ pub fn plan(source: &Path, settings: &Value) -> Result<LegacyImportPlan, String>
     }
     let content = source.join("content");
     if content.is_dir() {
-        set(&mut next, "Overlay", "RootPath", json!(content.display().to_string()));
+        set(
+            &mut next,
+            "Overlay",
+            "RootPath",
+            json!(content.display().to_string()),
+        );
         imported.push("Overlay-Pfad".into());
     }
     if source.join("alerts").is_dir() {
@@ -177,7 +186,10 @@ mod tests {
         );
         let settings = json!({"Obs":{"Host":"127.0.0.1","Port":4455,"StartScene":"Start","Password":"keep"},"Twitch":{"ChannelName":""}});
         let plan = plan(&legacy, &settings).unwrap();
-        assert_eq!(plan.imported_items, vec!["Einstellungen", "Overlay-Pfad", "Alert-Dateien erkannt"]);
+        assert_eq!(
+            plan.imported_items,
+            vec!["Einstellungen", "Overlay-Pfad", "Alert-Dateien erkannt"]
+        );
         let fields: Vec<_> = plan.changes.iter().map(|c| c.field.as_str()).collect();
         assert_eq!(
             fields,

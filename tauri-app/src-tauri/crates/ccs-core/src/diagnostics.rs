@@ -72,7 +72,12 @@ pub fn evaluate(facts: &ReadinessFacts) -> Readiness {
             "Rechtliche Bestätigung",
             !facts.consent_required,
             true,
-            if facts.consent_required { "Offen" } else { "Bestätigt" }.into(),
+            if facts.consent_required {
+                "Offen"
+            } else {
+                "Bestätigt"
+            }
+            .into(),
             true,
         ),
         check(
@@ -91,7 +96,12 @@ pub fn evaluate(facts: &ReadinessFacts) -> Readiness {
             "Ersteinrichtung",
             !facts.first_run_required,
             true,
-            if facts.first_run_required { "Offen" } else { "Abgeschlossen" }.into(),
+            if facts.first_run_required {
+                "Offen"
+            } else {
+                "Abgeschlossen"
+            }
+            .into(),
             false,
         ),
         check(
@@ -118,14 +128,22 @@ pub fn evaluate(facts: &ReadinessFacts) -> Readiness {
             "Overlay-Server",
             facts.overlay_error.is_none(),
             false,
-            facts.overlay_error.clone().unwrap_or_else(|| "Läuft".into()),
+            facts
+                .overlay_error
+                .clone()
+                .unwrap_or_else(|| "Läuft".into()),
             true,
         ),
         check(
             "Update Public Key",
             facts.update_key_valid,
             false,
-            if facts.update_key_valid { "Vorhanden" } else { "Ungültig oder fehlt" }.into(),
+            if facts.update_key_valid {
+                "Vorhanden"
+            } else {
+                "Ungültig oder fehlt"
+            }
+            .into(),
             true,
         ),
         check(
@@ -185,7 +203,11 @@ pub fn recent_crash_reports(dir: &Path, days: i64) -> usize {
             entries
                 .flatten()
                 .filter(|e| e.file_name().to_string_lossy().starts_with("crash-"))
-                .filter(|e| e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t >= limit))
+                .filter(|e| {
+                    e.metadata()
+                        .and_then(|m| m.modified())
+                        .is_ok_and(|t| t >= limit)
+                })
                 .count()
         })
         .unwrap_or_default()
@@ -194,7 +216,15 @@ pub fn recent_crash_reports(dir: &Path, days: i64) -> usize {
 /// Whitelist of `SupportPackageService`: no OAuth data, client ids or passwords.
 pub fn sanitized_settings(settings: &Value) -> Value {
     let mut out = Map::new();
-    for section in ["Product", "Branding", "Obs", "Alerts", "Overlay", "StreamDeck", "Updates"] {
+    for section in [
+        "Product",
+        "Branding",
+        "Obs",
+        "Alerts",
+        "Overlay",
+        "StreamDeck",
+        "Updates",
+    ] {
         if let Some(value) = settings.get(section) {
             out.insert(section.into(), value.clone());
         }
@@ -212,13 +242,22 @@ pub fn sanitized_settings(settings: &Value) -> Value {
     };
     out.insert(
         "Twitch".into(),
-        pick("Twitch", &["ChannelName", "AutoConnect", "EnableChat", "EnableEventSub"]),
+        pick(
+            "Twitch",
+            &["ChannelName", "AutoConnect", "EnableChat", "EnableEventSub"],
+        ),
     );
     out.insert(
         "Spotify".into(),
         pick(
             "Spotify",
-            &["AutoConnect", "RedirectUri", "PreferredDeviceId", "StartPlaylistUri", "StartVolumePercent"],
+            &[
+                "AutoConnect",
+                "RedirectUri",
+                "PreferredDeviceId",
+                "StartPlaylistUri",
+                "StartVolumePercent",
+            ],
         ),
     );
     Value::Object(out)
@@ -235,7 +274,10 @@ pub struct SupportInput<'a> {
 
 fn is_text(path: &Path) -> bool {
     matches!(
-        path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(),
+        path.extension()
+            .and_then(|e| e.to_str())
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
         Some("json" | "jsonl" | "txt" | "log")
     )
 }
@@ -264,13 +306,18 @@ pub fn write_support_package(target: &Path, input: &SupportInput) -> Result<Vec<
         put(
             &mut zip,
             "runtime-health.json",
-            &serde_json::to_vec_pretty(&json!({"runtime":input.runtime,"readiness":input.readiness})).unwrap(),
+            &serde_json::to_vec_pretty(
+                &json!({"runtime":input.runtime,"readiness":input.readiness}),
+            )
+            .unwrap(),
         )?;
         for (folder, dir) in [
             ("CrashReports", input.crash_reports.to_path_buf()),
             ("Profiles", input.data_root.join("Profiles")),
         ] {
-            let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+            let Ok(entries) = std::fs::read_dir(&dir) else {
+                continue;
+            };
             for entry in entries.flatten().filter(|e| e.path().is_file()) {
                 let name = entry.file_name().to_string_lossy().into_owned();
                 if !is_text(&entry.path()) {
@@ -278,14 +325,22 @@ pub fn write_support_package(target: &Path, input: &SupportInput) -> Result<Vec<
                     continue;
                 }
                 match std::fs::read_to_string(entry.path()) {
-                    Ok(text) => put(&mut zip, &format!("{folder}/{name}"), redact(&text).as_bytes())?,
+                    Ok(text) => put(
+                        &mut zip,
+                        &format!("{folder}/{name}"),
+                        redact(&text).as_bytes(),
+                    )?,
                     Err(error) => warnings.push(format!("{folder}/{name} nicht lesbar: {error}")),
                 }
             }
         }
         let overlay = input.data_root.join("data/overlay-data.json");
         if let Ok(text) = std::fs::read_to_string(&overlay) {
-            put(&mut zip, "Overlay/overlay-data.json", redact(&text).as_bytes())?;
+            put(
+                &mut zip,
+                "Overlay/overlay-data.json",
+                redact(&text).as_bytes(),
+            )?;
         }
         put(
             &mut zip,
@@ -297,7 +352,9 @@ pub fn write_support_package(target: &Path, input: &SupportInput) -> Result<Vec<
     })();
     if let Err(error) = result {
         let _ = std::fs::remove_file(&tmp);
-        return Err(format!("Supportpaket konnte nicht erstellt werden: {error}"));
+        return Err(format!(
+            "Supportpaket konnte nicht erstellt werden: {error}"
+        ));
     }
     Ok(warnings)
 }
@@ -321,7 +378,11 @@ mod tests {
             ..good.clone()
         });
         assert!(!drafts.ready);
-        let row = drafts.checks.iter().find(|c| c.area == "Rechtstexte").unwrap();
+        let row = drafts
+            .checks
+            .iter()
+            .find(|c| c.area == "Rechtstexte")
+            .unwrap();
         assert_eq!((row.status.as_str(), row.blocking), ("Warnung", true));
         let warn_only = evaluate(&ReadinessFacts {
             recent_crash_reports: 2,
@@ -365,11 +426,17 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(warnings, vec!["Profiles/logo.png übersprungen (kein Textformat)."]);
+        assert_eq!(
+            warnings,
+            vec!["Profiles/logo.png übersprungen (kein Textformat)."]
+        );
         let mut zip = zip::ZipArchive::new(std::fs::File::open(&target).unwrap()).unwrap();
         let mut read = |name: &str| {
             let mut text = String::new();
-            zip.by_name(name).unwrap().read_to_string(&mut text).unwrap();
+            zip.by_name(name)
+                .unwrap()
+                .read_to_string(&mut text)
+                .unwrap();
             text
         };
         let sanitized: Value = serde_json::from_str(&read("settings-sanitized.json")).unwrap();

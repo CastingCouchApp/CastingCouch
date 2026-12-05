@@ -332,3 +332,18 @@ html[data-theme="fruppis-landadel-kanzlei"] {
   --font-app: Georgia, Cambria, "Segoe UI", system-ui, serif;
   --font-heading: Georgia, Cambria, "Segoe UI", system-ui, serif;
 }
+
+/* Alert designer preview: mirrors the overlay alert entry animations. */
+@keyframes alert-preview-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes alert-preview-slide { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
+@keyframes alert-preview-zoom { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes alert-preview-bounce {
+    0% { opacity: 0; transform: scale(0.3); }
+    50% { opacity: 1; transform: scale(1.08); }
+    70% { transform: scale(0.95); }
+    100% { transform: none; }
+}
+[data-animation="Fade"] > .alert-preview-content { animation: alert-preview-fade 0.6s ease-out both; }
+[data-animation="Slide"] > .alert-preview-content { animation: alert-preview-slide 0.6s ease-out both; }
+[data-animation="Zoom"] > .alert-preview-content { animation: alert-preview-zoom 0.6s ease-out both; }
+[data-animation="Bounce"] > .alert-preview-content { animation: alert-preview-bounce 0.8s ease-out both; }

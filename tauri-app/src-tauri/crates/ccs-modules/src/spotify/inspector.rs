@@ -94,7 +94,12 @@ impl CallTimer {
         let endpoint = endpoint(&self.url);
         ApiCall {
             at: Utc::now(),
-            api: if self.api == "OAuth" { "OAuth" } else { "Web API" }.into(),
+            api: if self.api == "OAuth" {
+                "OAuth"
+            } else {
+                "Web API"
+            }
+            .into(),
             trigger: trigger(self.api, &self.method, &endpoint).into(),
             method: self.method,
             endpoint,
@@ -166,17 +171,37 @@ mod tests {
     #[test]
     fn classifies_filters_and_summarizes_calls() {
         let calls = vec![
-            start("Web API", "get", "https://api.spotify.com/v1/me/player/currently-playing?market=DE")
-                .call(Some(200), None, None),
-            start("Web API", "PUT", "https://api.spotify.com/v1/me/player/pause").call(Some(429), Some(3), None),
-            start("Web API", "GET", "https://api.spotify.com/v1/playlists/x/items").call(Some(200), None, None),
-            start("OAuth", "POST", "https://accounts.spotify.com/api/token")
-                .call(None, None, Some("refresh_token=abc failed".into())),
+            start(
+                "Web API",
+                "get",
+                "https://api.spotify.com/v1/me/player/currently-playing?market=DE",
+            )
+            .call(Some(200), None, None),
+            start(
+                "Web API",
+                "PUT",
+                "https://api.spotify.com/v1/me/player/pause",
+            )
+            .call(Some(429), Some(3), None),
+            start(
+                "Web API",
+                "GET",
+                "https://api.spotify.com/v1/playlists/x/items",
+            )
+            .call(Some(200), None, None),
+            start("OAuth", "POST", "https://accounts.spotify.com/api/token").call(
+                None,
+                None,
+                Some("refresh_token=abc failed".into()),
+            ),
         ];
         let all = summarize(&calls, "all");
         assert_eq!(all.calls.len(), 4);
         assert_eq!(all.calls[0].trigger, "Verbindung");
-        assert_eq!(all.calls[0].error.as_deref(), Some("refresh_token=[REDACTED] failed"));
+        assert_eq!(
+            all.calls[0].error.as_deref(),
+            Some("refresh_token=[REDACTED] failed")
+        );
         assert_eq!(all.calls[3].endpoint, "/me/player/currently-playing");
         assert_eq!(all.calls[3].trigger, "Statusabfrage");
         assert_eq!(all.calls[2].trigger, "Steuerbefehl");

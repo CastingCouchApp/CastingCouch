@@ -4403,21 +4403,30 @@ fn setup_gates_require_consent_then_first_run_and_persist_csharp_files() {
         let mut draft = status["draft"].clone();
         draft["displayName"] = json!("Couch TV");
         draft["channelName"] = json!("couchtv");
-        assert!(call(&window, "complete_first_run", json!({"draft":draft.clone()})).is_err());
+        assert!(call(
+            &window,
+            "complete_first_run",
+            json!({"draft":draft.clone()})
+        )
+        .is_err());
         call(
             &window,
             "accept_legal_documents",
             json!({"eulaAccepted":true,"privacyAcknowledged":true}),
         )
         .unwrap();
-        let consent: Value = serde_json::from_slice(
-            &std::fs::read(root.path().join("legal-consent.json")).unwrap(),
-        )
-        .unwrap();
+        let consent: Value =
+            serde_json::from_slice(&std::fs::read(root.path().join("legal-consent.json")).unwrap())
+                .unwrap();
         assert_eq!(consent["EulaVersion"], "draft-2026-07-13");
         draft["obsPort"] = json!(70000);
         assert_eq!(
-            call(&window, "complete_first_run", json!({"draft":draft.clone()})).unwrap_err(),
+            call(
+                &window,
+                "complete_first_run",
+                json!({"draft":draft.clone()})
+            )
+            .unwrap_err(),
             "Bitte einen gültigen OBS-Port eintragen."
         );
         assert!(!root.path().join("first-run.json").exists());
@@ -4425,10 +4434,9 @@ fn setup_gates_require_consent_then_first_run_and_persist_csharp_files() {
         let done = call(&window, "complete_first_run", json!({"draft":draft})).unwrap();
         assert_eq!(done["consentRequired"], false);
         assert_eq!(done["firstRunRequired"], false);
-        let settings: Value = serde_json::from_slice(
-            &std::fs::read(root.path().join("settings.json")).unwrap(),
-        )
-        .unwrap();
+        let settings: Value =
+            serde_json::from_slice(&std::fs::read(root.path().join("settings.json")).unwrap())
+                .unwrap();
         assert_eq!(settings["Branding"]["DisplayName"], "Couch TV");
         assert_eq!(settings["Twitch"]["ChannelName"], "couchtv");
         assert_eq!(settings["Obs"]["Port"], 4460);
@@ -4468,7 +4476,8 @@ fn backup_and_legacy_import_commands_preview_before_writing_and_keep_safety_copi
             .build()
             .unwrap();
         let settings = || -> Value {
-            serde_json::from_slice(&std::fs::read(root.path().join("settings.json")).unwrap()).unwrap()
+            serde_json::from_slice(&std::fs::read(root.path().join("settings.json")).unwrap())
+                .unwrap()
         };
         call(&window, "setup_status", json!({})).unwrap();
         let backup = call(&window, "create_backup", json!({})).unwrap();
@@ -4476,9 +4485,18 @@ fn backup_and_legacy_import_commands_preview_before_writing_and_keep_safety_copi
         assert!(backup["fileCount"].as_u64().unwrap() >= 1);
         let legacy = root.path().join("old/StreamingSuite");
         std::fs::create_dir_all(&legacy).unwrap();
-        std::fs::write(legacy.join("settings.json"), r#"{"obsHost":"10.0.0.9","twitchChannel":"legacychan"}"#).unwrap();
+        std::fs::write(
+            legacy.join("settings.json"),
+            r#"{"obsHost":"10.0.0.9","twitchChannel":"legacychan"}"#,
+        )
+        .unwrap();
         let source = legacy.display().to_string();
-        let plan = call(&window, "preview_legacy_import", json!({"sourcePath":source})).unwrap();
+        let plan = call(
+            &window,
+            "preview_legacy_import",
+            json!({"sourcePath":source}),
+        )
+        .unwrap();
         assert_eq!(plan["changes"][0]["field"], "Obs.Host");
         assert!(plan.get("settings").is_none());
         assert_ne!(settings()["Obs"]["Host"], "10.0.0.9");
@@ -4489,7 +4507,12 @@ fn backup_and_legacy_import_commands_preview_before_writing_and_keep_safety_copi
         let empty = root.path().join("empty");
         std::fs::create_dir_all(&empty).unwrap();
         assert_eq!(
-            call(&window, "import_legacy", json!({"sourcePath":empty.display().to_string()})).unwrap_err(),
+            call(
+                &window,
+                "import_legacy",
+                json!({"sourcePath":empty.display().to_string()})
+            )
+            .unwrap_err(),
             "Keine importierbaren Daten gefunden."
         );
 
@@ -4519,9 +4542,8 @@ fn diagnostics_report_readiness_runtime_and_write_a_redacted_support_package() {
             .unwrap();
         let snapshot = call(&window, "diagnostics_snapshot", json!({})).unwrap();
         let checks = snapshot["readiness"]["checks"].as_array().unwrap();
-        let status = |area: &str| {
-            checks.iter().find(|c| c["area"] == area).unwrap()["status"].clone()
-        };
+        let status =
+            |area: &str| checks.iter().find(|c| c["area"] == area).unwrap()["status"].clone();
         assert_eq!(status("Konfiguration"), "OK");
         assert_eq!(status("Update Public Key"), "OK");
         assert_eq!(status("Rechtliche Bestätigung"), "Warnung");
@@ -4541,5 +4563,56 @@ fn diagnostics_report_readiness_runtime_and_write_a_redacted_support_package() {
         let mut zip = zip::ZipArchive::new(std::fs::File::open(&target).unwrap()).unwrap();
         assert!(zip.by_name("settings-sanitized.json").is_ok());
         assert!(zip.by_name("runtime-health.json").is_ok());
+    });
+}
+
+#[test]
+fn saving_desktop_options_toggles_autostart_and_close_to_tray() {
+    tauri::async_runtime::block_on(async {
+        let root = tempfile::tempdir().unwrap();
+        let app = test_app(root.path().into());
+        let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        crate::desktop::AUTOSTART_CALLS.lock().unwrap().clear();
+        let original = call(&window, "get_settings", json!({})).unwrap();
+        let mut edited = original.clone();
+        edited["General"]["StartWithWindows"] = json!(true);
+        edited["General"]["MinimizeToTray"] = json!(true);
+        let saved = call(
+            &window,
+            "save_settings",
+            json!({"original":original,"settings":edited}),
+        )
+        .unwrap();
+        assert!(crate::desktop::minimize_to_tray());
+        assert_eq!(*crate::desktop::AUTOSTART_CALLS.lock().unwrap(), vec![true]);
+        // Saving unrelated changes does not touch the OS entry again.
+        let current = call(&window, "get_settings", json!({})).unwrap();
+        let mut renamed = current.clone();
+        renamed["Branding"]["DisplayName"] = json!("Desk");
+        call(
+            &window,
+            "save_settings",
+            json!({"original":current,"settings":renamed}),
+        )
+        .unwrap();
+        assert_eq!(crate::desktop::AUTOSTART_CALLS.lock().unwrap().len(), 1);
+        let current = call(&window, "get_settings", json!({})).unwrap();
+        let mut off = current.clone();
+        off["General"]["StartWithWindows"] = json!(false);
+        off["General"]["MinimizeToTray"] = json!(false);
+        call(
+            &window,
+            "save_settings",
+            json!({"original":current,"settings":off}),
+        )
+        .unwrap();
+        assert!(!crate::desktop::minimize_to_tray());
+        assert_eq!(
+            *crate::desktop::AUTOSTART_CALLS.lock().unwrap(),
+            vec![true, false]
+        );
+        let _ = saved;
     });
 }

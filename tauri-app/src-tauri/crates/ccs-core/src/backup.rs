@@ -151,14 +151,14 @@ impl BackupService {
                 let file_type = entry.file_type().map_err(|e| io("Datenordner", e))?;
                 let top = rel.components().count() == 1;
                 if file_type.is_dir() {
-                    if top && (EXCLUDED_DIRS.contains(&name.as_str()) || name.starts_with(".restore-")) {
+                    if top
+                        && (EXCLUDED_DIRS.contains(&name.as_str()) || name.starts_with(".restore-"))
+                    {
                         continue;
                     }
                     stack.push(path);
                 } else if file_type.is_file() {
-                    if (top && EXCLUDED_FILES.contains(&name.as_str()))
-                        || name.ends_with(".tmp")
-                    {
+                    if (top && EXCLUDED_FILES.contains(&name.as_str())) || name.ends_with(".tmp") {
                         continue;
                     }
                     files.push(rel_string(&rel));
@@ -182,7 +182,13 @@ impl BackupService {
         std::fs::create_dir_all(&self.backups).map_err(|e| io("Backup-Ordner", e))?;
         let version: String = app_version
             .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '.' || c == '-' {
+                    c
+                } else {
+                    '_'
+                }
+            })
             .collect();
         let stamp = now.format("%Y%m%d-%H%M%S");
         let mut name = format!("backup-{stamp}-{version}.zip");
@@ -217,10 +223,14 @@ impl BackupService {
                     sha256: sha256(&bytes),
                 });
             }
-            zip.start_file(MANIFEST, options).map_err(|e| io("Backup", e))?;
+            zip.start_file(MANIFEST, options)
+                .map_err(|e| io("Backup", e))?;
             zip.write_all(&serde_json::to_vec_pretty(&manifest).unwrap())
                 .map_err(|e| io("Backup", e))?;
-            zip.finish().map_err(|e| io("Backup", e))?.sync_all().map_err(|e| io("Backup", e))?;
+            zip.finish()
+                .map_err(|e| io("Backup", e))?
+                .sync_all()
+                .map_err(|e| io("Backup", e))?;
             std::fs::rename(&tmp, &target).map_err(|e| io("Backup", e))
         })();
         if let Err(error) = result {
@@ -250,14 +260,18 @@ impl BackupService {
         zip::ZipArchive::new(file).map_err(|e| io("Backup ist beschädigt", e))
     }
 
-    fn manifest(archive: &mut zip::ZipArchive<std::fs::File>) -> Result<Option<BackupManifest>, String> {
+    fn manifest(
+        archive: &mut zip::ZipArchive<std::fs::File>,
+    ) -> Result<Option<BackupManifest>, String> {
         let mut entry = match archive.by_name(MANIFEST) {
             Ok(entry) => entry,
             Err(zip::result::ZipError::FileNotFound) => return Ok(None),
             Err(e) => return Err(io("Backup-Manifest", e)),
         };
         let mut text = String::new();
-        entry.read_to_string(&mut text).map_err(|e| io("Backup-Manifest", e))?;
+        entry
+            .read_to_string(&mut text)
+            .map_err(|e| io("Backup-Manifest", e))?;
         let manifest: BackupManifest =
             serde_json::from_str(&text).map_err(|e| io("Backup-Manifest ist beschädigt", e))?;
         if manifest.format != FORMAT {
@@ -341,14 +355,18 @@ impl BackupService {
         let manifest = Self::manifest(&mut archive)?;
         let mut files = BTreeMap::new();
         for i in 0..archive.len() {
-            let mut entry = archive.by_index(i).map_err(|e| io("Backup ist beschädigt", e))?;
+            let mut entry = archive
+                .by_index(i)
+                .map_err(|e| io("Backup ist beschädigt", e))?;
             if !entry.is_file() || entry.name() == MANIFEST {
                 continue;
             }
             let rel = safe_relative(entry.name())
                 .ok_or_else(|| format!("Unsicherer Pfad im Backup: {}", entry.name()))?;
             let mut bytes = vec![];
-            entry.read_to_end(&mut bytes).map_err(|e| io("Backup ist beschädigt", e))?;
+            entry
+                .read_to_end(&mut bytes)
+                .map_err(|e| io("Backup ist beschädigt", e))?;
             files.insert(rel_string(&rel), bytes);
         }
         if let Some(manifest) = manifest {
@@ -368,7 +386,10 @@ impl BackupService {
         let (backup, files) = self.read_verified(id)?;
         let mut warnings = vec![secrets_warning()];
         if !backup.has_manifest {
-            warnings.push("WPF-Backup ohne Manifest: Inhalt kann nicht auf Vollständigkeit geprüft werden.".into());
+            warnings.push(
+                "WPF-Backup ohne Manifest: Inhalt kann nicht auf Vollständigkeit geprüft werden."
+                    .into(),
+            );
         }
         let entries = files
             .iter()
@@ -408,7 +429,11 @@ impl BackupService {
             if let Some(parent) = target.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| io(rel, e))?;
             }
-            let tmp = PathBuf::from(format!("{}.{}.tmp", target.display(), uuid::Uuid::new_v4().simple()));
+            let tmp = PathBuf::from(format!(
+                "{}.{}.tmp",
+                target.display(),
+                uuid::Uuid::new_v4().simple()
+            ));
             std::fs::write(&tmp, bytes)
                 .and_then(|_| std::fs::rename(&tmp, &target))
                 .map_err(|e| {
@@ -452,19 +477,32 @@ mod tests {
         let service = BackupService::new(&root, root.join("Backups"));
         let now = Local::now();
         let backup = service.create_at("8.0.0-beta.1", "Manuell", now).unwrap();
-        assert!(backup.id.starts_with(&format!("backup-{}-8.0.0-beta.1", now.format("%Y%m%d-%H%M%S"))));
+        assert!(backup.id.starts_with(&format!(
+            "backup-{}-8.0.0-beta.1",
+            now.format("%Y%m%d-%H%M%S")
+        )));
         assert!(backup.has_manifest);
         assert_eq!(backup.file_count, 3);
         assert_eq!(backup.reason, "Manuell");
         let second = service.create_at("8.0.0-beta.1", "Manuell", now).unwrap();
         assert_ne!(second.id, backup.id);
 
-        std::fs::write(root.join("settings.json"), r#"{"SchemaVersion":2,"changed":true}"#).unwrap();
+        std::fs::write(
+            root.join("settings.json"),
+            r#"{"SchemaVersion":2,"changed":true}"#,
+        )
+        .unwrap();
         std::fs::remove_file(root.join("Profiles/a.json")).unwrap();
         std::fs::write(root.join("notifications.json"), "[]").unwrap();
         let preview = service.preview(&backup.id).unwrap();
         let action = |p: &str| {
-            preview.entries.iter().find(|e| e.path == p).unwrap().action.clone()
+            preview
+                .entries
+                .iter()
+                .find(|e| e.path == p)
+                .unwrap()
+                .action
+                .clone()
         };
         assert_eq!(action("settings.json"), "Überschreiben");
         assert_eq!(action("Profiles/a.json"), "Neu");
@@ -474,12 +512,21 @@ mod tests {
 
         let result = service.restore(&backup.id, "8.0.0-beta.1").unwrap();
         assert_eq!(result.restored, 3);
-        assert_eq!(std::fs::read_to_string(root.join("settings.json")).unwrap(), r#"{"SchemaVersion":2}"#);
-        assert_eq!(std::fs::read_to_string(root.join("Profiles/a.json")).unwrap(), "profile");
+        assert_eq!(
+            std::fs::read_to_string(root.join("settings.json")).unwrap(),
+            r#"{"SchemaVersion":2}"#
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("Profiles/a.json")).unwrap(),
+            "profile"
+        );
         assert!(root.join("notifications.json").exists());
         assert_eq!(result.safety_backup.reason, "Vor Wiederherstellung");
         let safety = service.preview(&result.safety_backup.id).unwrap();
-        assert!(safety.entries.iter().any(|e| e.path == "notifications.json"));
+        assert!(safety
+            .entries
+            .iter()
+            .any(|e| e.path == "notifications.json"));
         assert_eq!(service.list().unwrap().len(), 3);
     }
 
@@ -493,14 +540,18 @@ mod tests {
             let file = std::fs::File::create(root.join("Backups").join(name)).unwrap();
             let mut zip = zip::ZipWriter::new(file);
             for (path, text) in entries {
-                zip.start_file(*path, zip::write::SimpleFileOptions::default()).unwrap();
+                zip.start_file(*path, zip::write::SimpleFileOptions::default())
+                    .unwrap();
                 zip.write_all(text.as_bytes()).unwrap();
             }
             zip.finish().unwrap();
         };
         write_zip(
             "backup-20260801-101500-7.9.0.zip",
-            &[("settings.json", "wpf"), ("Secrets\\twitch.secret", "dpapi")],
+            &[
+                ("settings.json", "wpf"),
+                ("Secrets\\twitch.secret", "dpapi"),
+            ],
         );
         let service = BackupService::new(&root, root.join("Backups"));
         let info = &service.list().unwrap()[0];
@@ -508,29 +559,61 @@ mod tests {
         assert_eq!(info.reason, "WPF-Backup");
         assert!(!info.has_manifest);
         let preview = service.preview(&info.id).unwrap();
-        assert!(preview.entries.iter().any(|e| e.path == "Secrets/twitch.secret"));
+        assert!(preview
+            .entries
+            .iter()
+            .any(|e| e.path == "Secrets/twitch.secret"));
         assert!(preview.warnings.iter().any(|w| w.contains("ohne Manifest")));
         service.restore(&info.id, "8.0.0").unwrap();
-        assert_eq!(std::fs::read_to_string(root.join("settings.json")).unwrap(), "wpf");
+        assert_eq!(
+            std::fs::read_to_string(root.join("settings.json")).unwrap(),
+            "wpf"
+        );
 
-        write_zip("backup-20260802-101500-evil.zip", &[("../escape.txt", "x"), ("settings.json", "evil")]);
-        let error = service.restore("backup-20260802-101500-evil.zip", "8.0.0").unwrap_err();
+        write_zip(
+            "backup-20260802-101500-evil.zip",
+            &[("../escape.txt", "x"), ("settings.json", "evil")],
+        );
+        let error = service
+            .restore("backup-20260802-101500-evil.zip", "8.0.0")
+            .unwrap_err();
         assert!(error.contains("Unsicherer Pfad"));
         assert!(!dir.path().parent().unwrap().join("escape.txt").exists());
-        assert_eq!(std::fs::read_to_string(root.join("settings.json")).unwrap(), "wpf");
+        assert_eq!(
+            std::fs::read_to_string(root.join("settings.json")).unwrap(),
+            "wpf"
+        );
 
         let good = service.create("8.0.0", "Manuell").unwrap();
         // Tamper with a file but keep the original manifest.
         let path = root.join("Backups").join(&good.id);
         let mut archive = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
         let mut manifest = String::new();
-        archive.by_name(MANIFEST).unwrap().read_to_string(&mut manifest).unwrap();
+        archive
+            .by_name(MANIFEST)
+            .unwrap()
+            .read_to_string(&mut manifest)
+            .unwrap();
         drop(archive);
-        write_zip(&good.id, &[("settings.json", "tampered"), (MANIFEST, &manifest)]);
+        write_zip(
+            &good.id,
+            &[("settings.json", "tampered"), (MANIFEST, &manifest)],
+        );
         let error = service.preview(&good.id).unwrap_err();
-        assert!(error.contains("unvollständig") || error.contains("Prüfsumme"), "{error}");
-        std::fs::write(root.join("Backups/backup-20260803-000000-x.zip"), "not a zip").unwrap();
-        assert!(service.list().unwrap().iter().any(|b| b.reason.starts_with("Nicht lesbar")));
+        assert!(
+            error.contains("unvollständig") || error.contains("Prüfsumme"),
+            "{error}"
+        );
+        std::fs::write(
+            root.join("Backups/backup-20260803-000000-x.zip"),
+            "not a zip",
+        )
+        .unwrap();
+        assert!(service
+            .list()
+            .unwrap()
+            .iter()
+            .any(|b| b.reason.starts_with("Nicht lesbar")));
         assert!(service.preview("../settings.json").is_err());
         assert!(service.restore("backup-missing.zip", "8.0.0").is_err());
     }

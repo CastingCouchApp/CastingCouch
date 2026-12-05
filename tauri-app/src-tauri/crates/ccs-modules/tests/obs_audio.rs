@@ -5,7 +5,11 @@ use std::sync::{Arc, Mutex};
 use tokio_tungstenite::tungstenite::Message;
 
 /// OBS fake with one input of every C# audio category plus a camera without audio.
-async fn server() -> (Arc<ObsClient>, Arc<Mutex<Vec<Value>>>, tokio::task::JoinHandle<()>) {
+async fn server() -> (
+    Arc<ObsClient>,
+    Arc<Mutex<Vec<Value>>>,
+    tokio::task::JoinHandle<()>,
+) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let requests = Arc::new(Mutex::new(Vec::new()));
@@ -22,7 +26,9 @@ async fn server() -> (Arc<ObsClient>, Arc<Mutex<Vec<Value>>>, tokio::task::JoinH
         .unwrap();
         ws.next().await.unwrap().unwrap();
         ws.send(Message::Text(
-            json!({"op":2,"d":{"negotiatedRpcVersion":1}}).to_string().into(),
+            json!({"op":2,"d":{"negotiatedRpcVersion":1}})
+                .to_string()
+                .into(),
         ))
         .await
         .unwrap();
@@ -98,10 +104,12 @@ async fn group_actions_follow_csharp_categories_and_report_failures() {
     assert_eq!(sets(&requests, "SetInputMute").len(), 6);
 
     let solo: ObsAudioAction =
-        serde_json::from_value(json!({"action":"solo_category","category":"microphone"}))
-            .unwrap();
+        serde_json::from_value(json!({"action":"solo_category","category":"microphone"})).unwrap();
     let result = obs.audio_action(solo).await.unwrap();
-    assert_eq!(result.message.split('.').next().unwrap(), "Nur Mikrofone sind aktiv");
+    assert_eq!(
+        result.message.split('.').next().unwrap(),
+        "Nur Mikrofone sind aktiv"
+    );
     let muted = sets(&requests, "SetInputMute");
     assert!(muted.contains(&("Mic".into(), json!(false))));
     assert!(muted.contains(&("Desktop Audio".into(), json!(true))));
@@ -118,10 +126,9 @@ async fn group_actions_follow_csharp_categories_and_report_failures() {
         .starts_with("Nur Spiel/Desktop ist aktiv"));
     sets(&requests, "SetInputMute");
 
-    let group: ObsAudioAction = serde_json::from_value(
-        json!({"action":"mute_category","category":"music","muted":false}),
-    )
-    .unwrap();
+    let group: ObsAudioAction =
+        serde_json::from_value(json!({"action":"mute_category","category":"music","muted":false}))
+            .unwrap();
     let result = obs.audio_action(group).await.unwrap();
     assert_eq!(result.applied, 1);
     assert_eq!(
@@ -185,7 +192,10 @@ async fn audio_profiles_capture_audio_inputs_and_apply_with_csharp_limits() {
         ("Mic".into(), json!(26.0))
     );
     requests.lock().unwrap().clear();
-    let result = obs.apply_audio_profile("Talk", &entries[..1]).await.unwrap();
+    let result = obs
+        .apply_audio_profile("Talk", &entries[..1])
+        .await
+        .unwrap();
     assert_eq!(
         result.message,
         "Profil „Talk“ vollständig angewendet (1 Quellen)."

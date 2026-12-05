@@ -217,20 +217,20 @@ export type AppSettings = {
   Sidecar: SidecarSettings;
 };
 
-export const THEME_CATALOG: { id: string; label: string }[] = [
-  { id: "classic", label: "Classic" },
-  { id: "comic-sans-extravaganza", label: "Comic Sans Extravaganza" },
-  { id: "pink-cage-flair", label: "Pink Cage Flair" },
-  { id: "vespucci-heights", label: "Vespucci Heights" },
-  { id: "vanilla-unicorn-lounge", label: "Vanilla Unicorn Lounge" },
-  { id: "neon-night-market", label: "Neon Night Market" },
-  { id: "terminal-green-override", label: "Terminal Green Override" },
-  { id: "blood-moon-broadcast", label: "Blood Moon Broadcast" },
-  { id: "pastel-lofi-cafe", label: "Pastel Lo-Fi Café" },
-  { id: "gold-rush-studio", label: "Gold Rush Studio" },
-  { id: "arctic-glass-lab", label: "Arctic Glass Lab" },
-  { id: "biomilchs-bubatz-cantina", label: "biomilchs Bubatz Cantina" },
-  { id: "fruppis-landadel-kanzlei", label: "fruppis Landadel Kanzlei" },
+export const THEME_CATALOG: { id: string; label: string; description: string }[] = [
+  { id: "classic", label: "Classic", description: "Dunkles Standard-Theme mit Orange-Akzent." },
+  { id: "comic-sans-extravaganza", label: "Comic Sans Extravaganza", description: "Lautes Gelb/Cyan/Magenta auf Tiefblau – maximal unernst." },
+  { id: "pink-cage-flair", label: "Pink Cage Flair", description: "Hot Pink auf Schwarz mit Arena-Energy und Impact-Headings." },
+  { id: "vespucci-heights", label: "Vespucci Heights", description: "Vice-City: Teal, Magenta und Sunset auf Nachtblau." },
+  { id: "vanilla-unicorn-lounge", label: "Vanilla Unicorn Lounge", description: "Creme, Lavendel und Candy-Pink in weichen Pastells." },
+  { id: "neon-night-market", label: "Neon Night Market", description: "Elektrisches Lime/Violett/Cyan auf Near-Black." },
+  { id: "terminal-green-override", label: "Terminal Green Override", description: "Matrix-Grün auf reinem Schwarz, Consolas-Feel." },
+  { id: "blood-moon-broadcast", label: "Blood Moon Broadcast", description: "Blutrot, Kohle und Gold-Akzent mit Georgia." },
+  { id: "pastel-lofi-cafe", label: "Pastel Lo-Fi Café", description: "Warmbeige, Sage und Soft-Coral – gemütlich." },
+  { id: "gold-rush-studio", label: "Gold Rush Studio", description: "Schwarz, Champagnergold und Elfenbein." },
+  { id: "arctic-glass-lab", label: "Arctic Glass Lab", description: "Eisblau und Frostweiß auf kühlen Glasflächen." },
+  { id: "biomilchs-bubatz-cantina", label: "biomilchs Bubatz Cantina", description: "Orbit-Cantina für die große Liebe: Bubatz-Grün, Blue-Milk-Türkis und warmes Cantina-Gold auf Tiefraumblau." },
+  { id: "fruppis-landadel-kanzlei", label: "fruppis Landadel Kanzlei", description: "Zwielichtiger Cambridge-Landadel: Estate-Navy, Hoodie-Blau, Hosen-Karmesin und Schuh-Elfenbein." },
 ];
 
 const DEFAULT_TWITCH_SCOPES = [

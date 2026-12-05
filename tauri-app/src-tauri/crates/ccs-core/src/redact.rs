@@ -22,7 +22,9 @@ pub fn redact(value: &str) -> String {
     let value = JSON_SECRET.replace_all(value, "${1}[REDACTED]${3}");
     let value = BEARER.replace_all(&value, "${1}[REDACTED]");
     let value = AGENT_HEADER.replace_all(&value, "${1}[REDACTED]");
-    KEY_VALUE.replace_all(&value, "${1}=[REDACTED]").into_owned()
+    KEY_VALUE
+        .replace_all(&value, "${1}=[REDACTED]")
+        .into_owned()
 }
 
 pub fn is_sensitive_key(key: &str) -> bool {
@@ -43,7 +45,10 @@ mod tests {
             redact("Authorization: Bearer eyJ.x.y, next"),
             "Authorization: Bearer [REDACTED], next"
         );
-        assert_eq!(redact("X-CCS-Agent-Key: k1;"), "X-CCS-Agent-Key: [REDACTED];");
+        assert_eq!(
+            redact("X-CCS-Agent-Key: k1;"),
+            "X-CCS-Agent-Key: [REDACTED];"
+        );
         assert_eq!(
             redact("?code=1&access_token=abc&api-key=zz ok"),
             "?code=1&access_token=[REDACTED]&api-key=[REDACTED] ok"

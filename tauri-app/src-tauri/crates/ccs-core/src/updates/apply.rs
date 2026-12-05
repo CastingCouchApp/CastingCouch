@@ -62,7 +62,13 @@ pub fn launch_installer(package_path: &Path) -> Result<(), UpdateError> {
 fn sanitize_version(version: &str) -> String {
     version
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect()
 }
 
@@ -95,7 +101,10 @@ mod tests {
         let msi = Path::new("CastingCouch-8.0.0-beta2-win-x64.msi");
         let (program, args) = installer_launch_command(msi).unwrap();
         assert_eq!(program, "msiexec");
-        assert_eq!(args, vec!["/i".to_string(), msi.to_string_lossy().into_owned()]);
+        assert_eq!(
+            args,
+            vec!["/i".to_string(), msi.to_string_lossy().into_owned()]
+        );
 
         let dmg = Path::new("CastingCouch-8.0.0-beta2-macos.dmg");
         let (program, args) = installer_launch_command(dmg).unwrap();
@@ -115,23 +124,20 @@ mod tests {
         let install = root.path().join("app");
         std::fs::create_dir_all(&install).unwrap();
         std::fs::write(install.join("CastingCouch.exe"), b"bin").unwrap();
-        let package = root.path().join("CastingCouch-8.0.0-beta2-win-x64-setup.exe");
+        let package = root
+            .path()
+            .join("CastingCouch-8.0.0-beta2-win-x64-setup.exe");
         std::fs::write(&package, b"setup").unwrap();
         let backup_root = root.path().join("Backups");
         let launched = AtomicBool::new(false);
 
-        let dest = apply_verified_update(
-            &package,
-            &install,
-            &backup_root,
-            "8.0.0-beta.1",
-            |path| {
+        let dest =
+            apply_verified_update(&package, &install, &backup_root, "8.0.0-beta.1", |path| {
                 launched.store(true, Ordering::SeqCst);
                 assert_eq!(path, package.as_path());
                 Ok(())
-            },
-        )
-        .unwrap();
+            })
+            .unwrap();
 
         assert!(launched.load(Ordering::SeqCst));
         assert_eq!(dest, backup_root.join("8.0.0-beta.1"));

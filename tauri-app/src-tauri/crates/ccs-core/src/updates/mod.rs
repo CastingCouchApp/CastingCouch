@@ -6,8 +6,8 @@ pub mod signature;
 
 pub use apply::{apply_verified_update, installer_launch_command, launch_installer};
 pub use signature::{
-    canonical_payload, update_public_key_valid, verify_manifest_signature, verify_manifest_signature_with_key,
-    UPDATE_PUBLIC_KEY_PEM,
+    canonical_payload, update_public_key_valid, verify_manifest_signature,
+    verify_manifest_signature_with_key, UPDATE_PUBLIC_KEY_PEM,
 };
 
 pub const PRODUCT_ID: &str = "CreatorControlSuite";
@@ -664,7 +664,10 @@ mod tests {
 
     #[test]
     fn manifest_asset_name_separates_wpf_and_tauri_channels() {
-        assert_eq!(manifest_asset_name(UpdateStack::Wpf, "windows"), MANIFEST_WPF);
+        assert_eq!(
+            manifest_asset_name(UpdateStack::Wpf, "windows"),
+            MANIFEST_WPF
+        );
         assert_eq!(
             manifest_asset_name(UpdateStack::Tauri, "windows"),
             MANIFEST_TAURI_WIN

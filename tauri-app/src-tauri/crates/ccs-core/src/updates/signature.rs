@@ -81,11 +81,7 @@ mod tests {
 
     #[test]
     fn canonical_payload_matches_csharp_stable_form() {
-        let manifest = sample(
-            "2026-07-26T12:00:00.0000000Z",
-            "line1\r\nline2",
-            "sig",
-        );
+        let manifest = sample("2026-07-26T12:00:00.0000000Z", "line1\r\nline2", "sig");
         assert_eq!(
             canonical_payload(&manifest),
             "CreatorControlSuite\n8.0.0-alpha101\nAlpha\npkg.zip\nDEADBEEF\n100\n2026-07-26T12:00:00.0000000Z\n0.0.0\nline1\nline2"

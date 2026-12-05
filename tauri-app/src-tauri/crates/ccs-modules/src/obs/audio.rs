@@ -350,7 +350,7 @@ mod tests {
             monitor_type: monitor_none(),
             sync_offset_milliseconds: 0,
         };
-        let next = with_profile(&settings, " talk ", Some(&[entry.clone()])).unwrap();
+        let next = with_profile(&settings, " talk ", Some(std::slice::from_ref(&entry))).unwrap();
         let list = profiles(&next);
         assert_eq!(list.len(), 2);
         assert_eq!(list[0]["Extra"], 2);
