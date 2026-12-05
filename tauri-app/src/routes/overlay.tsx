@@ -71,6 +71,10 @@ function OverlayPage() {
                 editorUrl: row.editor_url,
             }),
     });
+    const copyDockUrl = useMutation({
+        mutationFn: (url: string) => navigator.clipboard.writeText(url),
+    });
+    const dockUrl = healthUrl.data && new URL("/obs-dock", healthUrl.data).href;
 
     const rows = canvases.data ?? [];
     const canDelete = rows.length > 1;
@@ -267,6 +271,22 @@ function OverlayPage() {
                 </table>
             </Card>
             <ObsSourceSetup canvases={rows} />
+            {dockUrl && (
+                <Card className="space-y-2">
+                    <h2 className="text-lg font-semibold">OBS-Dock</h2>
+                    <p className="text-sm text-text-secondary">
+                        Füge diese URL in OBS unter Docks → Benutzerdefinierte Browser-Docks hinzu.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <code className="break-all text-sm">{dockUrl}</code>
+                        <Button variant="ghost" onClick={() => copyDockUrl.mutate(dockUrl)}>
+                            OBS-Dock-URL kopieren
+                        </Button>
+                    </div>
+                    {copyDockUrl.isSuccess && <p role="status">OBS-Dock-URL kopiert.</p>}
+                    {copyDockUrl.isError && <p role="alert">OBS-Dock-URL konnte nicht kopiert werden.</p>}
+                </Card>
+            )}
             {healthUrl.data && (
                 <OverlayLibrary
                     baseUrl={healthUrl.data.replace(/\/health$/, "")}

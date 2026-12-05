@@ -7,9 +7,9 @@ use rsa::signature::Verifier;
 use rsa::RsaPublicKey;
 use sha2::Sha256;
 
-/// Same PEM as `src/CreatorControlSuite.App/Keys/update-public.pem`.
+/// Same PEM as `tauri-app/src-tauri/keys/update-public.pem`.
 pub const UPDATE_PUBLIC_KEY_PEM: &str =
-    include_str!("../../../../../../src/CreatorControlSuite.App/Keys/update-public.pem");
+    include_str!("../../../../keys/update-public.pem");
 
 /// Canonical RSA-SHA256 payload, 1:1 with `UpdateManifestCanonical` / `New-UpdateArtifacts.ps1`.
 pub fn canonical_payload(manifest: &UpdateManifest) -> String {
@@ -30,6 +30,11 @@ pub fn canonical_payload(manifest: &UpdateManifest) -> String {
 
 pub fn verify_manifest_signature(manifest: &UpdateManifest) -> bool {
     verify_manifest_signature_with_key(manifest, UPDATE_PUBLIC_KEY_PEM)
+}
+
+/// Readiness check: the embedded update key can be parsed.
+pub fn update_public_key_valid() -> bool {
+    RsaPublicKey::from_public_key_pem(UPDATE_PUBLIC_KEY_PEM.trim()).is_ok()
 }
 
 pub fn verify_manifest_signature_with_key(manifest: &UpdateManifest, public_pem: &str) -> bool {
@@ -76,11 +81,7 @@ mod tests {
 
     #[test]
     fn canonical_payload_matches_csharp_stable_form() {
-        let manifest = sample(
-            "2026-07-26T12:00:00.0000000Z",
-            "line1\r\nline2",
-            "sig",
-        );
+        let manifest = sample("2026-07-26T12:00:00.0000000Z", "line1\r\nline2", "sig");
         assert_eq!(
             canonical_payload(&manifest),
             "CreatorControlSuite\n8.0.0-alpha101\nAlpha\npkg.zip\nDEADBEEF\n100\n2026-07-26T12:00:00.0000000Z\n0.0.0\nline1\nline2"

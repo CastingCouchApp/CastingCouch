@@ -3,6 +3,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::fs;
 
+pub struct CanvasBrowserSource {
+    pub name: String,
+    pub url: String,
+    pub width: u32,
+    pub height: u32,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum LayoutError {
     #[error("Ungültige Overlay-Instanz-ID.")]
@@ -115,6 +122,31 @@ impl OverlayLayoutStore {
 
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    pub async fn browser_source(
+        &self,
+        canvas: &ccs_core::OverlayCanvasSettings,
+        url: String,
+    ) -> Result<CanvasBrowserSource, String> {
+        let layout = self
+            .load(&canvas.id)
+            .await
+            .map_err(|error| error.to_string())?;
+        let width = layout["canvasWidth"]
+            .as_u64()
+            .and_then(|value| u32::try_from(value).ok())
+            .ok_or("Canvas-Breite fehlt")?;
+        let height = layout["canvasHeight"]
+            .as_u64()
+            .and_then(|value| u32::try_from(value).ok())
+            .ok_or("Canvas-Höhe fehlt")?;
+        Ok(CanvasBrowserSource {
+            name: canvas.name.clone(),
+            url,
+            width,
+            height,
+        })
     }
 
     pub fn default_layout(name: &str) -> Value {

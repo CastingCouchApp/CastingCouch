@@ -296,6 +296,25 @@ export function SourceControls({
                         })
                     }
                 />
+                <span className="flex gap-1">
+                    {[-20, -10, 0].map((db) => (
+                        <Button
+                            key={db}
+                            variant="ghost"
+                            disabled={volume.isError}
+                            aria-label={`Schnellpegel ${db} dB`}
+                            onClick={() =>
+                                apply({
+                                    action: "set_volume",
+                                    inputName: input,
+                                    inputVolumeDb: db,
+                                })
+                            }
+                        >
+                            {db} dB
+                        </Button>
+                    ))}
+                </span>
                 <label>
                     Audio-Monitoring{" "}
                     <select

@@ -208,6 +208,12 @@ function mockInvoke<T>(cmd: string, args?: Record<string, unknown>): T {
             return {original:cloneSettings(mockSettings),draft:structuredClone(dashboardDemoDraft),sceneChoices:[],warnings:["Dashboard im Demo-Modus; Speichern und Dienste erfordern die Desktop-App."]} as T;
         case "startup_error":
             return null as T;
+        case "diagnostics_logs":
+            return [] as T;
+        case "list_backups":
+            return [] as T;
+        case "setup_status":
+            return {firstRunRequired:false,draft:null,installation:null,warnings:[]} as T;
         case "overlay_runtime_status":
             return { running: true, error: null } as T;
         case "list_canvases":

@@ -98,4 +98,65 @@ describe("alert designer", () => {
         ).toHaveAttribute("src", "data:image/png;base64,aGVsbG8=");
         expect(screen.getByText("Alice folgt jetzt!")).toBeInTheDocument();
     });
+    it("selects the audio output and replays the configured animation in the preview", async () => {
+        const user = userEvent.setup();
+        const save = vi.fn();
+        Object.defineProperty(navigator, "mediaDevices", {
+            configurable: true,
+            value: {
+                enumerateDevices: async () => [
+                    { kind: "audioinput", deviceId: "mic", label: "Mikrofon" },
+                    {
+                        kind: "audiooutput",
+                        deviceId: "default",
+                        label: "Standard",
+                    },
+                    {
+                        kind: "audiooutput",
+                        deviceId: "headset-1",
+                        label: "Headset",
+                    },
+                    { kind: "audiooutput", deviceId: "speaker-2", label: "" },
+                ],
+            },
+        });
+        invoke.mockResolvedValue({
+            text: "Bob folgt jetzt!",
+            media: null,
+            sound: null,
+        });
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <AlertEditor
+                    initial={{ ...initial, audio_output_device_id: "" }}
+                    onSave={save}
+                    onClose={() => {}}
+                    pending={false}
+                />
+            </QueryClientProvider>,
+        );
+        const output = screen.getByLabelText("Audioausgang");
+        await screen.findByRole("option", { name: "Headset" });
+        expect(
+            screen.getByRole("option", { name: "Audioausgabe 2" }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("option", { name: "Mikrofon" })).toBeNull();
+        await user.selectOptions(output, "headset-1");
+        await user.selectOptions(screen.getByLabelText("Animation"), "Zoom");
+        const stage = screen.getByTestId("alert-preview-stage");
+        await user.click(
+            screen.getByRole("button", { name: "Vorschau laden" }),
+        );
+        await screen.findByText("Bob folgt jetzt!");
+        expect(screen.getByTestId("alert-preview-stage")).toHaveAttribute(
+            "data-animation",
+            "Zoom",
+        );
+        expect(screen.getByTestId("alert-preview-stage")).not.toBe(stage);
+        await user.click(
+            screen.getByRole("button", { name: "Alert speichern" }),
+        );
+        expect(save.mock.calls[0][0].audio_output_device_id).toBe("headset-1");
+        Reflect.deleteProperty(navigator, "mediaDevices");
+    });
 });

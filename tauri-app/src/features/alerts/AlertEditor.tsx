@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { tauriInvoke, type AlertDefinition } from "../../lib/api";
 import { useMutation } from "@tanstack/react-query";
 import { Card } from "../../components/ui/card";
@@ -29,6 +29,36 @@ export function AlertEditor({
             ? preview.data
             : undefined;
     const [mediaError, setMediaError] = useState("");
+    const [replay, setReplay] = useState(0);
+    const [outputs, setOutputs] = useState<{ id: string; label: string }[]>([]);
+    useEffect(() => {
+        let active = true;
+        void navigator.mediaDevices
+            ?.enumerateDevices?.()
+            .then((devices) => {
+                if (!active) return;
+                setOutputs(
+                    devices
+                        .filter(
+                            (d) =>
+                                d.kind === "audiooutput" &&
+                                d.deviceId !== "default",
+                        )
+                        .map((d, index) => ({
+                            id: d.deviceId,
+                            label: d.label || `Audioausgabe ${index + 1}`,
+                        })),
+                );
+            })
+            .catch(() => undefined);
+        return () => {
+            active = false;
+        };
+    }, []);
+    const selectedOutput =
+        draft.audio_output_device_id === "default"
+            ? ""
+            : draft.audio_output_device_id;
     const textFields = [
         ["type", "Name / Typ"],
         ["text_template", "Textvorlage"],
@@ -109,6 +139,32 @@ export function AlertEditor({
                         )}
                     </select>
                 </label>
+                <label className="block">
+                    Audioausgang
+                    <select
+                        className="block w-full rounded border border-border bg-input p-2"
+                        value={selectedOutput}
+                        onChange={(e) =>
+                            setDraft({
+                                ...draft,
+                                audio_output_device_id: e.target.value,
+                            })
+                        }
+                    >
+                        <option value="">Systemstandard</option>
+                        {outputs.map((output) => (
+                            <option key={output.id} value={output.id}>
+                                {output.label}
+                            </option>
+                        ))}
+                        {selectedOutput &&
+                            !outputs.some((o) => o.id === selectedOutput) && (
+                                <option value={selectedOutput}>
+                                    Gespeicherter Ausgang (nicht gefunden)
+                                </option>
+                            )}
+                    </select>
+                </label>
                 <label className="flex items-center gap-2">
                     <input
                         type="checkbox"
@@ -131,19 +187,24 @@ export function AlertEditor({
                     />
                 </label>
                 <div
-                    className="md:col-span-2 rounded border border-border bg-black p-4"
+                    key={replay}
+                    data-testid="alert-preview-stage"
+                    data-animation={draft.animation}
+                    className="md:col-span-2 overflow-hidden rounded border border-border bg-black p-4"
                     style={{
                         color: draft.font_color,
                         fontFamily: draft.font_face,
                         fontSize: Math.min(72, draft.font_size),
                     }}
                 >
-                    {currentPreview?.text ??
-                        draft.text_template
-                            .split("{user}")
-                            .join("Testnutzer")
-                            .split("{bits}")
-                            .join("100")}
+                    <div className="alert-preview-content">
+                        {currentPreview?.text ??
+                            draft.text_template
+                                .split("{user}")
+                                .join("Testnutzer")
+                                .split("{bits}")
+                                .join("100")}
+                    </div>
                 </div>
                 <div className="md:col-span-2 space-y-2">
                     <Button
@@ -151,6 +212,7 @@ export function AlertEditor({
                         disabled={preview.isPending}
                         onClick={() => {
                             setMediaError("");
+                            setReplay((value) => value + 1);
                             preview.mutate(draft);
                         }}
                     >
@@ -199,6 +261,20 @@ export function AlertEditor({
                                 )
                             }
                             onLoadedMetadata={(e) => {
+                                const element =
+                                    e.currentTarget as HTMLAudioElement & {
+                                        setSinkId?: (
+                                            id: string,
+                                        ) => Promise<void>;
+                                    };
+                                if (selectedOutput && element.setSinkId)
+                                    element
+                                        .setSinkId(selectedOutput)
+                                        .catch(() =>
+                                            setMediaError(
+                                                "Der gewählte Audioausgang ist nicht verfügbar; die Vorschau nutzt den Systemstandard.",
+                                            ),
+                                        );
                                 e.currentTarget.currentTime =
                                     draft.sound_start_seconds;
                                 e.currentTarget.volume =

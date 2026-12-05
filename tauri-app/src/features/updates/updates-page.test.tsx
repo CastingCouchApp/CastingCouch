@@ -14,7 +14,7 @@ vi.mock("../../lib/api", async (importOriginal) => {
   return {
     ...actual,
     tauriInvoke: <T,>(cmd: string, args?: Record<string, unknown>) =>
-      (cmd === "startup_error" ? Promise.resolve(null) : cmd === "overlay_runtime_status" ? Promise.resolve({ running: true, error: null }) : invokeMock(cmd, args)) as Promise<T>,
+      (cmd === "startup_error" ? Promise.resolve(null) : cmd === "setup_status" ? Promise.resolve({ firstRunRequired: false, draft: null, warnings: [] }) : cmd === "overlay_runtime_status" ? Promise.resolve({ running: true, error: null }) : invokeMock(cmd, args)) as Promise<T>,
   };
 });
 
@@ -87,7 +87,11 @@ describe("Updates page", () => {
     expect(await screen.findByRole("heading", { name: "Updates" })).toBeInTheDocument();
     expect(await screen.findByText(/8\.0\.0-beta\.1/)).toBeInTheDocument();
     expect(screen.getByText(/CastingCouchApp\/CastingCouch/)).toBeInTheDocument();
-    expect(screen.getByText(/update-manifest-tauri-win\.json/)).toBeInTheDocument();
+    const manifests = screen.getByText(/Signierte GitHub-Releases/);
+    expect(manifests).toHaveTextContent("update-manifest-tauri-win.json");
+    expect(manifests).toHaveTextContent("update-manifest-tauri-macos.json");
+    // WPF was removed at cutover; its update-manifest.json is no longer published.
+    expect(manifests.textContent).not.toMatch(/WPF|update-manifest\.json/);
     expect(screen.queryByText(/folgt in Phase 5/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Installieren" })).toBeDisabled();
 

@@ -67,10 +67,9 @@ function UpdatesPage() {
           Kanal: {version.data?.channel ?? "…"} · Quelle: {GITHUB_SOURCE}
         </p>
         <p className="text-sm text-muted">
-          Signierte GitHub-Releases (RSA + SHA-256). Tauri nutzt{" "}
-          <code>update-manifest-tauri-win.json</code> /{" "}
-          <code>update-manifest-tauri-macos.json</code>; WPF bleibt bei{" "}
-          <code>update-manifest.json</code>. ProductId ist in beiden Stacks{" "}
+          Signierte GitHub-Releases (RSA + SHA-256) über{" "}
+          <code>update-manifest-tauri-win.json</code> bzw.{" "}
+          <code>update-manifest-tauri-macos.json</code>. ProductId:{" "}
           <code>CreatorControlSuite</code>.
         </p>
         <Button onClick={() => check.mutate()} disabled={check.isPending}>
@@ -130,7 +129,7 @@ function UpdatesPage() {
         </Button>
       </div>
       <p className="text-sm text-muted">
-        Vor der Installation wird der aktuelle App-Ordner nach Backups kopiert. Danach startet der
+        Vor der Installation werden die App-Daten gesichert (abschaltbar unter Einstellungen) und der aktuelle App-Ordner nach Backups kopiert. Danach startet der
         NSIS-/MSI- bzw. DMG-Installer.
       </p>
     </div>

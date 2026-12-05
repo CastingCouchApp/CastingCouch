@@ -25,7 +25,7 @@ vi.mock("../../lib/api", async (importOriginal) => {
     return {
         ...actual,
         tauriInvoke: <T,>(cmd: string, args?: Record<string, unknown>) =>
-            (cmd === "startup_error" ? Promise.resolve(null) : cmd === "overlay_runtime_status" ? Promise.resolve({ running: true, error: null }) : invokeMock(cmd, args)) as Promise<T>,
+            (cmd === "startup_error" ? Promise.resolve(null) : cmd === "setup_status" ? Promise.resolve({ firstRunRequired: false, draft: null, warnings: [] }) : cmd === "overlay_runtime_status" ? Promise.resolve({ running: true, error: null }) : invokeMock(cmd, args)) as Promise<T>,
     };
 });
 
@@ -157,6 +157,19 @@ describe("Overlay canvas page", () => {
                 "http://127.0.0.1:8765/view/default",
             ),
         );
+    });
+
+    it("copies the browser dock URL from the configured overlay server address", async () => {
+        const original = invokeMock.getMockImplementation()!;
+        invokeMock.mockImplementation((command, args) =>
+            command === "overlay_health_url"
+                ? Promise.resolve("http://127.0.0.1:9876/health")
+                : original(command, args),
+        );
+        renderOverlay();
+        fireEvent.click(await screen.findByRole("button", { name: "OBS-Dock-URL kopieren" }));
+        expect(await screen.findByText("OBS-Dock-URL kopiert.")).toBeInTheDocument();
+        expect(writeText).toHaveBeenCalledWith("http://127.0.0.1:9876/obs-dock");
     });
 
     it("duplicates a canvas", async () => {

@@ -22,7 +22,7 @@ Die Suite startet einen lokalen HTTP-Server auf `127.0.0.1` (Standard-Port **876
 - Optional: `GET /data/overlay-config.json`
 - Live-Events: WebSocket `ws://127.0.0.1:8765/ws`
 - Health: `GET /health` (inkl. Liste aller Canvases)
-- Optionaler Browser-Dev-Server (ohne WPF, Node 18+): `CanvasOverlay/` → `npm run dev` bzw. `make canvas-dev` — simuliert denselben Overlay-Webserver inkl. Hot-Reload.
+- Optionaler Browser-Dev-Server (ohne App, Node 18+): `tauri-app/overlay/CanvasOverlay/` → `npm run dev` bzw. `make canvas-dev` — simuliert denselben Overlay-Webserver inkl. Hot-Reload.
 
 Layout-Dateien: `%LocalAppData%\CreatorControlSuite\Overlay\layouts\{id}.json`
 
@@ -59,7 +59,7 @@ ZIP-Pakete mit zusätzlichen Widgets, Effekten, Animationen und Schriften, ohne 
 - Runtime (`/view`, `/w/…`, Editor-Canvas): `loadExtensions()` läuft **vor** dem ersten `setLayout`/`renderItems`; Pack-CSS/-JS per `fetch` + Inline-Inject (OBS-CEF feuert oft kein `<link>`/`<script src>`-`onload`); Pack-`update`-Hooks bei Data-Refresh
 - Editor: Pack-Widgets erscheinen nach Boot automatisch in der linken Palette (`Extension · {Pack}`); Effekte und Animationen nach `registerEffect`/`registerAnimation` in den Inspector-Dropdowns
 
-Verwaltung in der Overlay-Seite: Karte „Extension Packs“ (ZIP importieren, deinstallieren). Implementierung: `IOverlayExtensionStore` / `OverlayExtensionStore` in `CreatorControlSuite.Modules.Overlay/Extensions/`.
+Verwaltung in der Overlay-Seite: Karte „Extension Packs“ (ZIP importieren, deinstallieren). Implementierung: `ccs-overlay-server/src/library.rs` und `extension_service.rs`.
 
 ## Asset-Bibliothek
 
@@ -70,8 +70,8 @@ Importierte Bilder für Overlay und App-UI (kopiert, nicht nur referenziert).
 - Datei: `GET /assets/{id}` (Content-Type aus Extension; `no-store`)
 - Verwaltung (nur Loopback): `POST /assets` (multipart Bild), `DELETE /assets/{id}`
 - Allowlist: `.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg` · Größenlimit 15 MB
-- Overlay-Layout speichert relative URLs `/assets/{id}`; WPF-Picker (Chat-Hintergrund, Dashboard-Icons) speichern den lokalen Kopie-Pfad
-- Implementierung: `IOverlayAssetStore` / `OverlayAssetStore` in `CreatorControlSuite.Modules.Overlay/Assets/`
+- Overlay-Layout speichert relative URLs `/assets/{id}`; App-Picker (Chat-Hintergrund, Dashboard-Icons) speichern den lokalen Kopie-Pfad
+- Implementierung: `ccs-overlay-server` (Asset-Store und `/assets`-Routen)
 
 ## WebSocket-Event-Schema
 

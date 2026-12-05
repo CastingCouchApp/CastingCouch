@@ -1,5 +1,0 @@
-{
-  "error": "Unauthorized",
-  "status": 401,
-  "message": "OAuth token is not valid"
-}

@@ -35,6 +35,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: "./src/test/setup.ts",
+    // The Canvas overlay has its own vitest config and suite.
+    exclude: ["**/node_modules/**", "**/dist/**", "overlay/**", "src-tauri/**"],
     pool: "threads",
     fileParallelism: false,
   },

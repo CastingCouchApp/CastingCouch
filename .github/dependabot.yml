@@ -1,16 +1,17 @@
 version: 2
 updates:
-  - package-ecosystem: "nuget"
-    directory: "/"
+  - package-ecosystem: "npm"
+    directory: "/tauri-app/overlay/CanvasOverlay"
     schedule:
       interval: "weekly"
-    groups:
-      microsoft-extensions:
-        patterns:
-          - "Microsoft.Extensions.*"
 
   - package-ecosystem: "npm"
-    directory: "/src/CreatorControlSuite.Modules.Overlay/CanvasOverlay"
+    directory: "/tauri-app"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "cargo"
+    directory: "/tauri-app/src-tauri"
     schedule:
       interval: "weekly"
 

@@ -1,4 +1,8 @@
 import type {AlertDefinition, UpdatePackage} from "./api";
+export type FirstRunDraft = { displayName: string; channelName: string; obsHost: string; obsPort: number; startScene: string; liveScene: string; pauseScene: string; endScene: string; overlayRoot: string };
+
+export type AudioBatchResult = { applied: number; failed: Array<string>; message: string };
+
 export type NotificationItem = { timestamp: string; severity: string; message: string; isRead: boolean };
 
 export type NotificationSnapshot = { entries: Array<NotificationItem>; total: number; unreadCount: number; warnings: Array<string>; recoveryBackup: string | null };
@@ -80,6 +84,12 @@ export type ObsQuery =
   | { query: "audio_sync_offset"; inputName: string }
   | { query: "filters"; sourceName: string }
   | { query: "filter_settings"; sourceName: string; filterName: string };
+
+export type ObsAudioAction =
+  | { action: "mute_all"; muted: boolean }
+  | { action: "solo_category"; category: string }
+  | { action: "mute_category"; category: string; muted: boolean }
+  | { action: "set_category_volume"; category: string; volumeDb: number };
 
 export type SpotifyAction =
   | { action: "play" }
@@ -268,6 +278,11 @@ export type CommandInvocation =
   | [command: "setup_overlay_source", args: { canvasId: string; sceneName: string; inputName: string }]
   | [command: "obs_query", args: { query: ObsQuery }]
   | [command: "obs_control", args: { control: ObsControl }]
+  | [command: "obs_audio", args: { action: ObsAudioAction }]
+  | [command: "obs_audio_profiles", args?: Record<string, never>]
+  | [command: "save_obs_audio_profile", args: { name: string }]
+  | [command: "apply_obs_audio_profile", args: { name: string }]
+  | [command: "delete_obs_audio_profile", args: { name: string }]
   | [command: "obs_output_status", args?: Record<string, never>]
   | [command: "ytm_connect", args?: Record<string, never>]
   | [command: "ytm_disconnect", args?: Record<string, never>]
@@ -317,5 +332,21 @@ export type CommandInvocation =
   | [command: "check_updates", args?: Record<string, never>]
   | [command: "download_update", args: { package: UpdatePackage }]
   | [command: "apply_update", args?: Record<string, never>]
+  | [command: "list_backups", args?: Record<string, never>]
+  | [command: "create_backup", args?: Record<string, never>]
+  | [command: "preview_backup", args: { id: string }]
+  | [command: "restore_backup", args: { id: string }]
+  | [command: "detect_legacy_installations", args?: Record<string, never>]
+  | [command: "preview_legacy_import", args: { sourcePath: string }]
+  | [command: "import_legacy", args: { sourcePath: string }]
+  | [command: "diagnostics_snapshot", args?: Record<string, never>]
+  | [command: "diagnostics_logs", args?: { max?: number | null }]
+  | [command: "export_logs", args: { path: string }]
+  | [command: "create_support_package", args: { path: string }]
+  | [command: "spotify_api_inspector", args: { filter: string }]
+  | [command: "open_diagnostics_folder", args: { folder: string }]
+  | [command: "setup_status", args?: Record<string, never>]
+  | [command: "complete_first_run", args: { draft: FirstRunDraft }]
+  | [command: "quit_app", args?: Record<string, never>]
   | [command: "startup_error", args?: Record<string, never>]
   | [command: "overlay_runtime_status", args?: Record<string, never>];

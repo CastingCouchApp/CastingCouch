@@ -10,7 +10,7 @@ resolver = "2"
 
 [package]
 name = "castingcouch"
-version = "8.0.0-beta.1"
+version = "0.1.0"
 description = "CastingCouch — Creator Control Suite (Tauri)"
 authors = ["CastingCouch"]
 edition = "2021"
@@ -23,7 +23,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
@@ -32,6 +32,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "fs", 
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 ccs-core = { path = "crates/ccs-core" }
 ccs-secrets = { path = "crates/ccs-secrets" }
@@ -43,8 +44,12 @@ panic = "abort"
 codegen-units = 1
 lto = true
 
+# Build scripts and proc-macros only: stripping them breaks dlopen with the
+# macOS 27 linker ("mis-aligned LINKEDIT string pool"). The app binary is unaffected.
+[profile.release.build-override]
+strip = "none"
+
 [dev-dependencies]
-chrono = { version = "0.4", features = ["serde"] }
 tauri = { version = "2", features = ["test"] }
 tempfile = "3"
 wiremock = "0.6"

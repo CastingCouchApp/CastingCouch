@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CastingCouch Overlays</title>
+  <style>
+    :root { color-scheme: dark; font: 14px system-ui, sans-serif; background: #202226; color: #f2f3f5; }
+    body { margin: 0; }
+    main { display: grid; gap: 12px; padding: 14px; }
+    h1 { margin: 0; font-size: 16px; }
+    p { margin: 0; overflow-wrap: anywhere; }
+    #scene { color: #c6c9d0; }
+    form { display: grid; gap: 8px; }
+    select, button { min-width: 0; min-height: 34px; padding: 5px 9px; font: inherit; border: 1px solid #626871; border-radius: 4px; }
+    select, #refresh { color: inherit; background: #30343a; }
+    #add { color: #fff; border-color: #2f64a1; background: #285c97; }
+    button:not(:disabled) { cursor: pointer; }
+    select:disabled, button:disabled { opacity: .55; }
+    :focus-visible { outline: 2px solid #86bbff; outline-offset: 2px; }
+    #result { color: #b6e1c0; }
+    #error { color: #ffb2ad; }
+  </style>
+  <script src="/obs-dock/dock.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>CastingCouch Overlays</h1>
+    <p id="scene" role="status">OBS-Programmszene wird geladen …</p>
+    <form id="overlay-form">
+      <label for="canvas">Overlay-Canvas</label>
+      <select id="canvas" required disabled></select>
+      <button id="add" type="submit" disabled>Zur Szene hinzufügen</button>
+      <button id="refresh" type="button">Aktualisieren</button>
+    </form>
+    <p id="result" role="status" hidden></p>
+    <p id="error" role="alert" hidden></p>
+  </main>
+</body>
+</html>

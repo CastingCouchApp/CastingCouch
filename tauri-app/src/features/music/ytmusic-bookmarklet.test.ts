@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const script = readFileSync(
     resolve(
-        "../src/CreatorControlSuite.Modules.YouTubeMusic/Assets/ytmusic-bridge.js",
+        "overlay/ytmusic-bridge.js",
     ),
     "utf8",
 ).replace(/__CCS_BRIDGE_PORT__/g, "43900");

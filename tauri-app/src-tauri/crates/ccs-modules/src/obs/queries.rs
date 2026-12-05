@@ -147,7 +147,7 @@ impl ObsClient {
 }
 
 // Same ordered name/kind heuristics as ClassifyObsAudioInput in the C# UI.
-fn classify_input(name: &str, kind: &str, unversioned: &str) -> &'static str {
+pub(crate) fn classify_input(name: &str, kind: &str, unversioned: &str) -> &'static str {
     let value = format!("{name} {kind} {unversioned}").to_lowercase();
     for (category, keywords) in [
         ("microphone", &["mic", "mikro", "yeti", "rode", "voice"][..]),

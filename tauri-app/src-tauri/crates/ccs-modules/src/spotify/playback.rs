@@ -254,7 +254,14 @@ impl SpotifyApiClient {
         if let Some(body) = &request.body {
             call = call.json(body);
         }
-        let response = call.send().await?;
+        let timer = super::inspector::start(
+            "Web API",
+            request.method.as_str(),
+            &format!("{}{}", self.api_base, request.path),
+        );
+        let response = call.send().await;
+        timer.response(&response);
+        let response = response?;
         let status = response.status();
         if status.as_u16() == 204 {
             return Ok(Value::Null);

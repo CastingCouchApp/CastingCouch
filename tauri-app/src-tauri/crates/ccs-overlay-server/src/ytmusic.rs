@@ -190,7 +190,7 @@ impl YouTubeMusicBridge {
     fn script(&self) -> String {
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../../src/CreatorControlSuite.Modules.YouTubeMusic/Assets/ytmusic-bridge.js"
+            "/../../../overlay/ytmusic-bridge.js"
         ))
         .replace("__CCS_BRIDGE_PORT__", &self.port.to_string())
     }

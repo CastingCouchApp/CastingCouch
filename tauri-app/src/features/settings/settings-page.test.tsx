@@ -16,7 +16,7 @@ vi.mock("../../lib/api", async (importOriginal) => {
   return {
     ...actual,
     tauriInvoke: <T,>(cmd: string, args?: Record<string, unknown>) =>
-      (cmd === "startup_error" ? Promise.resolve(null) : cmd === "overlay_runtime_status" ? Promise.resolve({ running: true, error: null }) : invokeMock(cmd, args)) as Promise<T>,
+      (cmd === "startup_error" ? Promise.resolve(null) : cmd === "list_backups" ? Promise.resolve([]) : cmd === "setup_status" ? Promise.resolve({ firstRunRequired: false, draft: null, warnings: [] }) : cmd === "overlay_runtime_status" ? Promise.resolve({ running: true, error: null }) : invokeMock(cmd, args)) as Promise<T>,
   };
 });
 
@@ -187,16 +187,24 @@ describe("Settings route", () => {
     confirm.mockRestore();
   });
 
-    it("marks pending desktop options as unavailable", async () => {
+    it("offers desktop options and theme descriptions", async () => {
         renderSettings();
+        const autostart = await screen.findByRole("checkbox", {
+            name: "Mit dem Betriebssystem starten",
+        });
+        expect(autostart).toBeEnabled();
         expect(
-            await screen.findByRole("checkbox", {
-                name: /Mit Windows starten/,
+            screen.getByRole("checkbox", {
+                name: "Beim Schließen in den Infobereich minimieren",
             }),
-        ).toBeDisabled();
+        ).toBeEnabled();
         expect(
-            screen.getByRole("checkbox", { name: /Infobereich/ }),
-        ).toBeDisabled();
+            screen.getByRole("checkbox", {
+                name: "TitleBar-Widgets als Cards darstellen",
+            }),
+        ).toBeEnabled();
+        expect(screen.queryByRole("checkbox", { name: /noch nicht verfügbar/ })).toBeNull();
+        expect(screen.getByTestId("theme-description").textContent).not.toBe("");
     });
     it("sends password with settings so reconnect uses the new credential", async () => {
         const user = userEvent.setup();

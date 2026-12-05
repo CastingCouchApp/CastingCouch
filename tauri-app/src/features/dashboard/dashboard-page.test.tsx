@@ -31,6 +31,7 @@ vi.mock("../../lib/api", async (importOriginal) => {
             args?: Record<string, unknown>,
         ) => {
             if (cmd === "startup_error") return null as T;
+            if (cmd === "setup_status") return { firstRunRequired: false, draft: null, warnings: [] } as T;
             if (cmd === "overlay_runtime_status")
                 return { running: true, error: null } as T;
             if (cmd === "dashboard_snapshot")

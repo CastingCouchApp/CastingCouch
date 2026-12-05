@@ -1,16 +1,18 @@
 # Tauri: Arbeitsziel und verbleibende Umsetzung
 
-Stand: 3. Oktober 2026, einschließlich M1, Streamstart, Vorprüfung, nativem App-Journal, Szenen-/Audio-/Raid-/Profil-Schnellzugriffen, Dienste-Karte und gemeinsamen Musik-Schnellaktionen. Dieser Plan ersetzt die bisherige unspezifische Arbeitsanweisung „Stelle die App umschreibung fertig!!“. Er priorisiert die Arbeit, ohne den ausgewählten Funktionsumfang zu verkleinern.
+Stand: 5. Dezember 2026. **M1–M4 sind implementiert und automatisiert geprüft; alle 53 Pakete der Feature-Matrix stehen auf „Implementiert“.** Der Cutover ist ausgeführt (5. Dezember 2026, Nutzerentscheidung): WPF/.NET wurde aus dem Repository entfernt. Offen ist M5: die installierte macOS-Betriebsabnahme durch den Nutzer (Windows-Abnahme zurückgestellt). Dieser Plan ersetzte die frühere unspezifische Arbeitsanweisung „Stelle die App umschreibung fertig!!“.
+
+**Nutzerentscheidung 5. Dezember 2026:** Die Windows-Abnahme ist vorerst zurückgestellt und blockiert den Abschluss nicht; maßgeblich ist die macOS-Abnahme.
 
 ## Verbindliches Gesamtziel
 
 Die ausgewählten C#-Funktionen in Tauri auf Windows und macOS vollständig bedienbar machen: vorhandene Daten kompatibel übernehmen, OBS/Twitch/Musik verbinden, Overlay/Chat/Alerts im Stream verwenden, Unterbrechungen und Neustart beherrschen und Installation einschließlich Updateabschluss nachweisen. Jede verbleibende Funktionslücke erhält einen abgegrenzten Nutzerablauf, eine C#-Referenz und überprüfbare Abschlusskriterien. Erst nach dokumentierter Betriebsabnahme ist der Wechsel von WPF zulässig.
 
-Workflow/Automatisierungsmodul, externe Steuerung/Multi-PC und kommerzielle Lizenzierung bleiben ausgeschlossen. Musikautomationen, lokale IPC, erforderliche interne OBS-Operationen und verlustfreie historische Einstellungen bleiben erhalten. Keine neue Funktion wird allein aus einem alten Dokumentationsversprechen abgeleitet.
+Workflow/Automatisierungsmodul, externe Steuerung/Multi-PC, jegliche Lizenzierung und Rechtstexte/Zustimmungsdialoge bleiben ausgeschlossen (Nutzerentscheidung 5. Dezember 2026). Musikautomationen, lokale IPC, erforderliche interne OBS-Operationen und verlustfreie historische Einstellungen bleiben erhalten. Keine neue Funktion wird allein aus einem alten Dokumentationsversprechen abgeleitet.
 
 ## Was bereits vorhanden ist
 
-Die [Feature-Matrix](TAURI-FEATURE-PARITY.md) enthält 53 ausgewählte Pakete: 39 stehen auf „Implementiert“, 11 auf „Teilweise“, drei auf „Offen“. Das ist eine Bestandsaufnahme der dokumentierten Implementierung, kein Prozentsatz abgeschlossener Migration. Bei einigen teilweise markierten Paketen fehlt vor allem der praktische Nachweis.
+Die [Feature-Matrix](TAURI-FEATURE-PARITY.md) enthält 53 ausgewählte Pakete; alle stehen auf „Implementiert“ (Code plus automatisierte Prüfungen). Die Abnahme-Checkboxen bleiben bis zur installierten Betriebsabnahme offen.
 
 - B1–B7 sind implementiert und automatisiert geprüft. Die Basis erneut allgemein umzubauen ist kein nächster Meilenstein. Konkrete Regressionen werden weiterhin behoben; installierte Betriebsabnahme bleibt offen.
 - Canvas-Verwaltung, Assets, Extension Packs, Chat, Countdown, große Teile von OBS/Twitch/Musik, Alert-Runtime, Profile, Dashboard und Sessionanalyse sind vorhanden.
@@ -21,15 +23,15 @@ Die [Feature-Matrix](TAURI-FEATURE-PARITY.md) enthält 53 ausgewählte Pakete: 3
 
 ## Verbleibende Arbeit nach Art der Lücke
 
-| Bereich / IDs | Tatsächlich verbleibende Arbeit |
+| Bereich / IDs | Stand |
 |---|---|
-| Bedienpult DA2 | Streamende/Raid, bestätigter Streamstart, Vorprüfung, App-Journal sowie Szenen-, Audio-, Raid-Ziel- und Profil-Schnellzugriffe sind implementiert und automatisiert geprüft. [Dienst-Schnellstarts/-öffnen](TAURI-DASHBOARD-SERVICES.md) und [gemeinsame Musik-Schnellaktionen](TAURI-DASHBOARD-MUSIC.md) sind ebenfalls implementiert. Weitere C#-Meldestellen mit den jeweiligen Abläufen abgleichen. Live-/Installationsabnahme bleibt offen. |
-| OBS4 / OBS6 | [Medien-Restart/-Stopp, Browser-Refresh und C#-Monitoringwerte](TAURI-OBS-MEDIA-MONITORING.md) sowie [Szenen-/Quellen-/Eingangsfilter](TAURI-OBS-SEARCH-FILTERS.md) sind implementiert und geprüft. Audiokategorie-/Gruppenaktionen unter OBS5 abgleichen. Allgemeine quellentypspezifische oder Filterparameter-Editoren sind in der geprüften C#-Oberfläche nicht belegt und werden ohne Referenz nicht zusätzlich vorausgesetzt. |
-| AL1 / AL2 | Gespeicherte Audioausgangsauswahl, Text-/Medien-/Ausschnittsvorschau und tatsächliches OBS-Layout/Playback abgleichen; Abbruch und Cleanup gemeinsam mit Musik prüfen. C#-OBS-Renderer nutzt weder SoundPath noch Animation; die lokale WPF-Vorschau nutzt den gespeicherten Gerätewert ebenfalls nicht. Diese dort unvollständigen Funktionen gesondert dokumentieren. |
-| SYS1 / SYS2 / SYS4 | Ersteinrichtung, Dokumentanzeige/versionierte Zustimmung, Migration mit Vorschau/Backup sowie vollständige Wiederherstellung. Settings-Roundtrip und App-Profile ersetzen kein Datenbackup. |
-| SYS5 / SYS6 / SYS7 | Diagnoseoberfläche, Logfilter/API-Inspektor/Readiness; Abschluss des Updates statt bloßem Installerstart; fehlende Desktop-Optionen, Branding und durchgängige Anpassung. Autostart, Tray und TitleBar-Karten sind derzeit ausdrücklich als nicht verfügbar angezeigt. |
-| O2 / O5 / OBS3 / OBS5 / TW3 | Canvas-/Widget-Verhalten, OBS-Browserquellen, Organisations-/Audiofunktionen und dauerhaftes Webchat-Login mit den tatsächlichen C#-Abläufen vergleichen und praktisch prüfen. Diese Einträge dürfen nicht pauschal als fehlende Backend-Implementierung behandelt werden. |
-| Sämtliche übernommenen Pakete | Installierte Windows-/macOS-Abnahme einschließlich echter Verbindungen, Fehler/Wiederanlauf, Persistenz und Gesamtablauf. Erfolgreiches CI-Packaging allein ist kein Installationsnachweis. |
+| Bedienpult DA2 | Implementiert: Streamende/Raid, bestätigter Streamstart, Vorprüfung, App-Journal, Szenen-/Audio-/Raid-/Profil-Schnellzugriffe, Dienste-Karte, Musikaktionen; app-weite TitleBar-Widgets. |
+| OBS3–OBS6 | Implementiert einschließlich Audiokategorie-/Gruppenaktionen, Schnellpegeln und Audioprofilen (OBS5). |
+| AL1 / AL2 | Implementiert: Audioausgangsauswahl (lokale Vorschau per `setSinkId`), animierte Vorschau, OBS-Text-/Medienausspielung wie der C#-`ObsAlertRenderer`. C# spielte `SoundPath`/`Animation` ebenfalls nicht separat in OBS aus. |
+| SYS1 / SYS2 / SYS4 | Implementiert: Ersteinrichtung, Backups mit Vorschau/verifizierter Wiederherstellung, Legacy-Import. |
+| SYS5 / SYS6 / SYS7 | Implementiert: Diagnose (Readiness, JSONL-Logs, Crashberichte, Supportpaket, Spotify-API-Inspektor), Updateabschluss im Journal, Desktopoptionen (Autostart, Infobereich), Theme-Beschreibungen, TitleBar-Widgets. |
+| O2 / O5 / TW3 | Implementiert; offen ist die praktische Prüfung (Widgets im OBS-Betrieb, Browserquellen, dauerhafter Webchat-Login). |
+| Sämtliche Pakete (M5) | **Nutzeraufgabe:** installierte Windows-/macOS-Abnahme einschließlich echter Verbindungen, Fehler/Wiederanlauf, Persistenz, Autostart/Infobereich und tatsächlichem Updateabschluss. Erfolgreiches CI-Packaging allein ist kein Installationsnachweis. |
 
 ## Meilenstein M1: Streamende und Raid vollständig bedienbar
 

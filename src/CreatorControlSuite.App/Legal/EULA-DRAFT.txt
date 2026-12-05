@@ -1,7 +1,0 @@
-CREATOR CONTROL SUITE – EULA-ENTWURF
-
-DIES IST EIN TECHNISCHER PLATZHALTER UND KEINE FINAL GEPRÜFTE RECHTSFASSUNG.
-
-Vor einer Veröffentlichung muss dieses Dokument juristisch geprüft und an Anbieter, gewähltes Vertriebs- beziehungsweise Open-Source-Modell und Zielmärkte angepasst werden.
-
-Technisch vorgesehene Themen: Nutzungsrecht, Drittanbieter-Dienste, externe APIs, Updates, Support und Haftung im gesetzlich zulässigen Rahmen. Eine Laufzeitaktivierung oder Editionsfreischaltung existiert nicht.

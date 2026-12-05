@@ -4,6 +4,8 @@ use std::path::PathBuf;
 pub const APP_FOLDER: &str = "CreatorControlSuite";
 pub const SETTINGS_FILE: &str = "settings.json";
 pub const SINGLE_INSTANCE_LOCK: &str = "castingcouch.lock";
+/// Optional data folder for isolated test/acceptance runs.
+pub const DATA_ROOT_ENV: &str = "CASTINGCOUCH_DATA_ROOT";
 
 #[derive(Debug, Clone)]
 pub struct AppPaths {
@@ -18,7 +20,15 @@ pub struct AppPaths {
 }
 
 impl AppPaths {
+    /// OS default unless `CASTINGCOUCH_DATA_ROOT` points to another folder.
     pub fn from_os() -> Result<Self, PathError> {
+        Self::from_override(std::env::var(DATA_ROOT_ENV).ok())
+    }
+
+    pub fn from_override(data_root: Option<String>) -> Result<Self, PathError> {
+        if let Some(root) = data_root.filter(|r| !r.trim().is_empty()) {
+            return Ok(Self::from_root(PathBuf::from(root.trim())));
+        }
         let data_root = dirs::data_local_dir()
             .ok_or(PathError::NoDataDir)?
             .join(APP_FOLDER);
@@ -65,6 +75,21 @@ pub enum PathError {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn data_root_override_is_used_only_when_set_and_not_blank() {
+        let dir = tempdir().unwrap();
+        let custom = dir.path().join("smoke");
+        let paths = AppPaths::from_override(Some(custom.display().to_string())).unwrap();
+        assert_eq!(paths.data_root, custom);
+        assert_eq!(paths.settings_file, custom.join(SETTINGS_FILE));
+        let default = AppPaths::from_override(Some("  ".into())).unwrap();
+        assert!(default.data_root.ends_with(APP_FOLDER));
+        assert!(AppPaths::from_override(None)
+            .unwrap()
+            .data_root
+            .ends_with(APP_FOLDER));
+    }
 
     #[test]
     fn from_root_uses_wpf_layout() {

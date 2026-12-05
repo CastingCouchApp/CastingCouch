@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "castingcouch"
-version = "8.0.0-beta.1"
+version = "0.1.0"
 dependencies = [
  "ccs-core",
  "ccs-modules",
@@ -537,6 +537,7 @@ dependencies = [
  "dirs",
  "fs4",
  "rand 0.8.8",
+ "regex",
  "rsa",
  "serde",
  "serde_json",
@@ -548,6 +549,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "zip",
 ]
 
 [[package]]

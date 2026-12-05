@@ -65,9 +65,9 @@ Affinity-orientierter Inspector (Cool-Gray): Tabs **Layout** / **Widget** / **Ef
 
 ## TypeScript-Quellen
 
-Editor/Runtime liegen unter `src/CreatorControlSuite.Modules.Overlay/CanvasOverlay/src/` und werden per `npm run build` (MSBuild-Target) nach `shared/runtime.js` / `editor/editor.js` gebündelt. Die Bundles sind gitignored und entstehen lokal bzw. in CI beim Build.
+Editor/Runtime liegen unter `tauri-app/overlay/CanvasOverlay/src/` und werden per `npm run build` nach `shared/runtime.js` / `editor/editor.js` gebündelt. Die Bundles sind gitignored und entstehen lokal bzw. in CI beim Build.
 
-## Browser-Dev (ohne WPF-App)
+## Browser-Dev (ohne App)
 
 Cross-platform (Node 18+): simulierter Overlay-Webserver inkl. Editor, View, Solo-Widgets, Standalone-Chat, Layout-API, `overlay-data`, WebSocket-Events und Hot-Reload.
 
@@ -76,7 +76,7 @@ Cross-platform (Node 18+): simulierter Overlay-Webserver inkl. Editor, View, Sol
 make canvas-dev
 
 # oder
-cd src/CreatorControlSuite.Modules.Overlay/CanvasOverlay
+cd tauri-app/overlay/CanvasOverlay
 npm install
 npm run dev
 ```

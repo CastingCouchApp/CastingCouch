@@ -1,4 +1,9 @@
+mod audio;
 mod controls;
+pub use audio::{AudioBatchResult, AudioProfileEntry, ObsAudioAction};
+pub mod audio_profiles {
+    pub use super::audio::{profile_entries, profiles, with_profile};
+}
 mod queries;
 pub use queries::ObsQuery;
 mod protocol;
@@ -63,6 +68,7 @@ struct LiveSession {
 pub struct ObsClient {
     status: RwLock<ServiceStatus>,
     session: Mutex<Option<LiveSession>>,
+    overlay_source_setup: Mutex<()>,
     receive_task: Mutex<Option<JoinHandle<()>>>,
     reconnect_task: Mutex<Option<JoinHandle<()>>>,
     options: RwLock<Option<ObsConnectOptions>>,
@@ -82,6 +88,7 @@ impl ObsClient {
         Self {
             status: RwLock::new(ServiceStatus::disconnected("obs", "OBS")),
             session: Mutex::new(None),
+            overlay_source_setup: Mutex::new(()),
             receive_task: Mutex::new(None),
             reconnect_task: Mutex::new(None),
             options: RwLock::new(Some(ObsConnectOptions {

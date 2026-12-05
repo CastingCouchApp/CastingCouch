@@ -23,6 +23,7 @@ use tokio::fs;
 use tower_http::cors::{Any, CorsLayer};
 
 pub fn router(state: OverlayState) -> Router {
+    let dock = crate::obs_dock::router(state.clone());
     Router::new()
         .route("/health", get(health))
         .route("/ws", get(ws_upgrade))
@@ -74,6 +75,7 @@ pub fn router(state: OverlayState) -> Router {
                 .allow_methods(Any)
                 .allow_headers(Any),
         )
+        .merge(dock)
 }
 
 async fn write_origin(request: axum::extract::Request, next: axum::middleware::Next) -> Response {
@@ -432,7 +434,7 @@ async fn obs_preview(State(state): State<OverlayState>) -> Response {
 
 const CHAT_HTML: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../src/CreatorControlSuite.Modules.Overlay/ChatOverlay/index.html"
+    "/../../../overlay/ChatOverlay/index.html"
 ));
 async fn chat_index() -> Html<&'static str> {
     Html(CHAT_HTML)
@@ -443,7 +445,7 @@ async fn chat_asset(Path(file): Path<String>) -> Response {
             [(header::CONTENT_TYPE, "application/javascript")],
             include_str!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../../../src/CreatorControlSuite.Modules.Overlay/ChatOverlay/chat.js"
+                "/../../../overlay/ChatOverlay/chat.js"
             )),
         )
             .into_response(),
@@ -451,7 +453,7 @@ async fn chat_asset(Path(file): Path<String>) -> Response {
             [(header::CONTENT_TYPE, "text/css")],
             include_str!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../../../src/CreatorControlSuite.Modules.Overlay/ChatOverlay/chat.css"
+                "/../../../overlay/ChatOverlay/chat.css"
             )),
         )
             .into_response(),

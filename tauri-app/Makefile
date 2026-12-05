@@ -17,7 +17,7 @@ help:
 
 install:
 	npm ci --no-audit --no-fund
-	npm ci --prefix ../src/CreatorControlSuite.Modules.Overlay/CanvasOverlay --no-audit --no-fund
+	npm ci --prefix overlay/CanvasOverlay --no-audit --no-fund
 
 dev: install
 	npm run tauri dev

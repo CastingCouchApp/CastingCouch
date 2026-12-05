@@ -1,22 +1,22 @@
 pub mod alert_preview;
 mod alert_renderer;
 pub mod alerts;
+pub mod creator_intelligence;
+pub mod dashboard;
 pub mod music_automation;
 pub mod music_overlay;
 pub mod music_player;
 pub mod music_statistics;
+pub mod notifications;
 pub mod obs;
 pub mod overlay_bridge;
+pub mod preflight;
 pub mod scene_music;
 pub mod spotify;
 pub mod spotify_states;
-pub mod twitch;
-pub mod stream_history;
-pub mod creator_intelligence;
-pub mod dashboard;
 pub mod stream_end;
-pub mod preflight;
-pub mod notifications;
+pub mod stream_history;
+pub mod twitch;
 
 use serde::{Deserialize, Serialize};
 

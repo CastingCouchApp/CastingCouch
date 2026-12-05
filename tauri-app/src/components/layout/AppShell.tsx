@@ -13,6 +13,7 @@ import {
     Download,
     Info,
     Music,
+    Activity,
 } from "lucide-react";
 
 import { cn } from "../../lib/cn";
@@ -21,6 +22,7 @@ import { applyThemeId, type AppSettings } from "../../lib/app-settings";
 
 import { queryKeys, tauriInvoke } from "../../lib/api";
 import { AppCloseNotice } from "./AppCloseNotice";
+import { TitleBarWidgets } from "./TitleBarWidgets";
 
 const nav = [
     { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -34,6 +36,8 @@ const nav = [
     { to: "/alerts", label: "Alerts", icon: Bell },
 
     { to: "/settings", label: "Einstellungen", icon: Settings },
+
+    { to: "/diagnostics", label: "Diagnose", icon: Activity },
 
     { to: "/updates", label: "Updates", icon: Download },
 
@@ -98,6 +102,8 @@ export function AppShell() {
                         Spotify.
                     </div>
                 )}
+
+                <TitleBarWidgets />
 
                 <Outlet />
             </main>
