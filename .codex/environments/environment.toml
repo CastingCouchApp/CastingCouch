@@ -8,4 +8,4 @@ script = ""
 [[actions]]
 name = "Run"
 icon = "run"
-command = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-app.ps1"
+command = "make dev"

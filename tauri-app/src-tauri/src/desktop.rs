@@ -1,10 +1,35 @@
 //! SYS7 desktop integration: tray icon, close-to-tray and OS autostart.
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager, Runtime};
 
 static MINIMIZE_TO_TRAY: AtomicBool = AtomicBool::new(false);
 
-pub fn set_minimize_to_tray(enabled: bool) {
+/// Test recorders, keyed by the app's data root because IPC tests run in parallel.
+#[cfg(test)]
+static TRAY_CALLS: std::sync::Mutex<Vec<(std::path::PathBuf, bool)>> =
+    std::sync::Mutex::new(Vec::new());
+#[cfg(test)]
+static AUTOSTART_CALLS: std::sync::Mutex<Vec<(std::path::PathBuf, bool)>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+pub fn recorded_minimize_to_tray(scope: &Path) -> Option<bool> {
+    let calls = TRAY_CALLS.lock().unwrap();
+    calls.iter().rev().find(|(root, _)| root == scope).map(|(_, on)| *on)
+}
+
+#[cfg(test)]
+pub fn recorded_autostart(scope: &Path) -> Vec<bool> {
+    let calls = AUTOSTART_CALLS.lock().unwrap();
+    calls.iter().filter(|(root, _)| root == scope).map(|(_, on)| *on).collect()
+}
+
+/// `scope` is the data root of the calling app instance (only used by test recording).
+pub fn set_minimize_to_tray(scope: &Path, enabled: bool) {
+    #[cfg(test)]
+    TRAY_CALLS.lock().unwrap().push((scope.to_path_buf(), enabled));
+    let _ = scope;
     MINIMIZE_TO_TRAY.store(enabled, Ordering::SeqCst);
 }
 
@@ -12,18 +37,16 @@ pub fn minimize_to_tray() -> bool {
     MINIMIZE_TO_TRAY.load(Ordering::SeqCst)
 }
 
-#[cfg(test)]
-pub static AUTOSTART_CALLS: std::sync::Mutex<Vec<bool>> = std::sync::Mutex::new(Vec::new());
-
 /// Registers or removes the OS autostart entry. Tests record the call instead.
-pub fn apply_autostart(enabled: bool) -> Result<(), String> {
+pub fn apply_autostart(scope: &Path, enabled: bool) -> Result<(), String> {
     #[cfg(test)]
     {
-        AUTOSTART_CALLS.lock().unwrap().push(enabled);
+        AUTOSTART_CALLS.lock().unwrap().push((scope.to_path_buf(), enabled));
         Ok(())
     }
     #[cfg(not(test))]
     {
+        let _ = scope;
         ccs_core::autostart::set_enabled(enabled)
     }
 }

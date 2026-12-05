@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "castingcouch"
-version = "8.0.0-beta.1"
+version = "8.0.0-beta.2"
 dependencies = [
  "ccs-core",
  "ccs-modules",

@@ -1,50 +1,23 @@
-# Build outputs (Directory.Build.props → artifacts/)
+# Build outputs
 artifacts/
-[Bb]in/
-[Oo]bj/
-/[Dd]ebug/
-/[Rr]elease/
-x64/
-x86/
-[Aa][Rr][Mm]/
-[Aa][Rr][Mm]64/
 publish/
-*.binlog
 
 # Packaging
-*.nupkg
-*.snupkg
 *.msi
 *.msix
-*.appx
-*.appxbundle
-*.wixpdb
-*.wixobj
+*.dmg
 
 # Test / coverage
-[Tt]est[Rr]esults/
 [Cc]overage*/
-*.coverage
-*.coveragexml
-*.trx
-
-# NuGet
-**/[Pp]ackages/*
-!**/[Pp]ackages/build/
-project.lock.json
-project.fragment.lock.json
 
 # Secrets & local config
 *.pfx
 *.p12
-*.snk
 *.pem
 *.key
 .env
 .env.*
 !.env.example
-appsettings.Local.json
-appsettings.*.Local.json
 **/secrets/
 **/[Kk]eys/**
 !**/[Kk]eys/README.txt
@@ -54,27 +27,10 @@ appsettings.*.Local.json
 *.log
 logs/
 
-# Visual Studio / MSBuild
+# Editors
 .vs/
-*.user
-*.userosscache
-*.suo
-*.sln.docstates
-*.rsuser
-*.dbmdl
-*.jfm
-*.VC.db
-*.VC.VC.opendb
-ipch/
-
-# JetBrains Rider
 .idea/
-*.sln.iml
-
-# VS Code (lokal; gemeinsame Config bleibt versioniert)
 .vscode/*
-!.vscode/launch.json
-!.vscode/tasks.json
 !.vscode/extensions.json
 !.vscode/settings.json
 
@@ -92,7 +48,7 @@ $RECYCLE.BIN/
 *.tsbuildinfo
 *.js.map
 *.css.map
-# esbuild outputs (npm run build / MSBuild BuildCanvasOverlay)
+# esbuild outputs (npm run build)
 **/CanvasOverlay/shared/runtime.js
 **/CanvasOverlay/shared/runtime.css
 **/CanvasOverlay/shared/styles.css

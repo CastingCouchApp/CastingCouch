@@ -14,10 +14,11 @@ Stand: 6. September 2026. Umfang: B1–B7 aus dem ausgewählten Paritätsplan. D
 
 ## Reproduzierbare Prüfungen
 
+Die C#-Paritätsfixtures unter `tauri-app/src-tauri/crates/ccs-core/tests/fixtures` sind seit dem Cutover eingefroren (der Generator `build/ParityFixtures` wurde mit WPF entfernt).
+
 Aus dem Repository:
 
 ```powershell
-dotnet run --project build/ParityFixtures -- tauri-app/src-tauri/crates/ccs-core/tests/fixtures
 npm --prefix tauri-app run contracts:generate
 npm --prefix tauri-app test
 npm --prefix tauri-app run build

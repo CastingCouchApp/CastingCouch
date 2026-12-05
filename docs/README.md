@@ -4,17 +4,14 @@
 |--------|--------|
 | [`architecture/`](architecture/) | Architektur, Migration, Roadmap |
 | [`modules/`](modules/) | Module (OBS, Twitch, Spotify, Music Player, Overlay, Alerts, …) |
-| [`build/`](build/) | Build-/Installer-Härtung, Alpha-Build-Notizen |
 | [`releases/`](releases/) | Release-Notes und Checklisten |
 | [`changelogs/`](changelogs/) | Versions-Changelogs (`CHANGELOG-*`) |
 | [`operations/`](operations/) | Security, Updates, Logging, Support |
-| [`guides/`](guides/) | First-Run, Testversion |
+| [`guides/`](guides/) | First-Run, Umstieg, Abnahme |
+| [`archive/wpf/`](archive/wpf/) | Archivierte WPF/.NET-Dokumentation (nicht mehr gepflegt) |
+| [`assets/brand/`](assets/brand/) | Logos und Markenbilder |
 
-Einstieg Architektur: [`architecture/ARCHITECTURE.md`](architecture/ARCHITECTURE.md)
-
-8.x-Zielbild: [`architecture/ARCHITECTURE-8.0.md`](architecture/ARCHITECTURE-8.0.md)
-
-Tauri-Migration: [`architecture/TAURI-MIGRATION.md`](architecture/TAURI-MIGRATION.md) · Sidecar: [`architecture/TAURI-SIDECAR.md`](architecture/TAURI-SIDECAR.md) · Phasen-Prompts: [`architecture/TAURI-PHASE-PROMPTS.md`](architecture/TAURI-PHASE-PROMPTS.md) · User-Guide: [`guides/TAURI-USER-MIGRATION.md`](guides/TAURI-USER-MIGRATION.md) · Abnahme-Checkliste: [`guides/TAURI-ACCEPTANCE-CHECKLIST.md`](guides/TAURI-ACCEPTANCE-CHECKLIST.md)
+Einstieg Architektur (Tauri): [`architecture/TAURI-MIGRATION.md`](architecture/TAURI-MIGRATION.md) · Sidecar: [`architecture/TAURI-SIDECAR.md`](architecture/TAURI-SIDECAR.md) · Phasen-Prompts: [`architecture/TAURI-PHASE-PROMPTS.md`](architecture/TAURI-PHASE-PROMPTS.md) · User-Guide: [`guides/TAURI-USER-MIGRATION.md`](guides/TAURI-USER-MIGRATION.md) · Abnahme-Checkliste: [`guides/TAURI-ACCEPTANCE-CHECKLIST.md`](guides/TAURI-ACCEPTANCE-CHECKLIST.md)
 
 Creator Intelligence in Tauri: [`architecture/TAURI-CREATOR-INTELLIGENCE.md`](architecture/TAURI-CREATOR-INTELLIGENCE.md)
 
@@ -36,9 +33,5 @@ Tauri-OBS-Suchfilter: [`architecture/TAURI-OBS-SEARCH-FILTERS.md`](architecture/
 Tauri-Arbeitsziel und nächste Meilensteine: [`architecture/TAURI-IMPLEMENTATION-PLAN.md`](architecture/TAURI-IMPLEMENTATION-PLAN.md)
 
 Verkaufsrisiken: [`architecture/RISK-REGISTER.md`](architecture/RISK-REGISTER.md)
-
-Betriebsfreigabe: [`operations/SALES-READINESS-RUNBOOK.md`](operations/SALES-READINESS-RUNBOOK.md)
-
-Agent-Vertrag: [`operations/AGENT-API.md`](operations/AGENT-API.md)
 
 UI-Themes: [`architecture/UI-THEMES.md`](architecture/UI-THEMES.md)

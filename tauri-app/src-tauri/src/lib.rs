@@ -1796,9 +1796,9 @@ async fn save_settings_impl(
         state.hub.live.data.write().unwrap()["serverError"] = Value::Null;
     }
     let next: AppSettings = serde_json::from_value(saved).map_err(|e| e.to_string())?;
-    desktop::set_minimize_to_tray(next.general.minimize_to_tray);
+    desktop::set_minimize_to_tray(&state.paths.data_root, next.general.minimize_to_tray);
     let autostart_warning = (old.general.start_with_windows != next.general.start_with_windows)
-        .then(|| desktop::apply_autostart(next.general.start_with_windows).err())
+        .then(|| desktop::apply_autostart(&state.paths.data_root, next.general.start_with_windows).err())
         .flatten();
     if serde_json::to_value(&old.overlay.chat).map_err(|e| e.to_string())?
         != serde_json::to_value(&next.overlay.chat).map_err(|e| e.to_string())?
@@ -3184,7 +3184,7 @@ fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let secrets_dyn: Arc<dyn SecretStore> = secrets.clone();
 
     let loaded = tauri::async_runtime::block_on(settings.load())?;
-    desktop::set_minimize_to_tray(loaded.general.minimize_to_tray);
+    desktop::set_minimize_to_tray(&paths.data_root, loaded.general.minimize_to_tray);
     if let Err(error) = desktop::install_tray(app.handle()) {
         warn!(%error, "Infobereich-Symbol konnte nicht erstellt werden");
     }

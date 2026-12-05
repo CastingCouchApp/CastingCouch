@@ -4,7 +4,7 @@ param(
 
 $versionFile = Join-Path $RepoRoot "version.json"
 $json = Get-Content $versionFile -Raw | ConvertFrom-Json
-$dotnet = $json.version
+$version = $json.version
 $tauri = $json.tauriVersion
 
 $confPath = Join-Path $RepoRoot "tauri-app/src-tauri/tauri.conf.json"
@@ -24,9 +24,11 @@ $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
 $pkg.version = $tauri
 $pkg | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 $pkgPath
 
-$props = Join-Path $RepoRoot "Directory.Build.props"
-$content = Get-Content $props -Raw
-$content = [regex]::Replace($content, "<Version>[^<]+</Version>", "<Version>$dotnet</Version>")
-Set-Content -Encoding utf8 $props $content
+# app_version reports CARGO_PKG_VERSION of the host crate; keep it equal to the bundle version.
+$cargoPath = Join-Path $RepoRoot "tauri-app/src-tauri/Cargo.toml"
+$cargo = Get-Content $cargoPath -Raw
+$packageVersion = [regex]'(?ms)(\[package\].*?^version\s*=\s*")[^"]+(")'
+$cargo = $packageVersion.Replace($cargo, "`${1}$tauri`${2}", 1)
+Set-Content -Encoding utf8 -NoNewline $cargoPath $cargo
 
-Write-Host "Synced version $dotnet / tauri $tauri"
+Write-Host "Synced version $version / tauri $tauri"

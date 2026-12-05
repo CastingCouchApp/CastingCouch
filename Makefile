@@ -1,71 +1,54 @@
-# CastingCouch — lokale Build-Targets
-# Voraussetzung: .NET 10 SDK (x64), Windows (WPF / net10.0-windows)
+# CastingCouch — lokale Build-Targets (Tauri 2 + Canvas Overlay)
+# Voraussetzung: Node 18+, Rust stable, Plattform-Toolchain (Windows: WebView2; macOS: Xcode CLT)
 
-DOTNET      ?= dotnet
-SLN         := CreatorControlSuite.sln
-APP         := src/CreatorControlSuite.App/CreatorControlSuite.App.csproj
-CMDCLIENT   := src/CreatorControlSuite.CommandClient/CreatorControlSuite.CommandClient.csproj
-UPDATER     := src/CreatorControlSuite.Updater/CreatorControlSuite.Updater.csproj
-TESTS       := tests/CreatorControlSuite.Tests/CreatorControlSuite.Tests.csproj
-CONFIG      ?= Release
-RUN_CONFIG ?= Debug
-RID         ?= win-x64
-ARTIFACTS   := artifacts
-PUBLISH_DIR := $(ARTIFACTS)/publish/$(RID)
-LOG_DIR     := $(ARTIFACTS)/build-logs
-TEST_DIR    := $(ARTIFACTS)/test-results
+TAURI_DIR  := tauri-app
+CANVAS_DIR := $(TAURI_DIR)/overlay/CanvasOverlay
 
-# Windows hat oft nur powershell.exe; pwsh optional via PWSH=pwsh
 ifeq ($(OS),Windows_NT)
 PWSH ?= powershell
 else
 PWSH ?= pwsh
 endif
 
-.PHONY: help restore canvas canvas-dev build test publish app clean ci release run watch format format-check format-analyzers install dev build-nsis build-dmg tauri-install tauri-dev tauri-build tauri-build-nsis tauri-build-dmg tauri-test tauri-ci tauri-release
+.PHONY: help install dev test build build-nsis build-dmg canvas canvas-dev canvas-test ci release clean \
+	tauri-install tauri-dev tauri-test tauri-build tauri-build-nsis tauri-build-dmg tauri-ci tauri-release
 
 help:
 	@echo "Targets:"
-	@echo "  make help            - diese Übersicht"
-	@echo "  make restore         - NuGet-Pakete wiederherstellen"
-	@echo "  make canvas          - Canvas Overlay TypeScript bundlen"
-	@echo "  make canvas-dev      - Overlay Editor im Browser (Hot-Reload, Mock-Events)"
-	@echo "  make build           - Solution bauen (CONFIG=$(CONFIG))"
-	@echo "  make test            - Tests ausführen (.NET)"
-	@echo "  make format          - C# Autoformat (whitespace + style)"
-	@echo "  make format-check    - Format prüfen ohne Änderungen"
-	@echo "  make format-analyzers - Analyzer-Fixes (optional, kann scheitern)"
-	@echo "  make publish         - App self-contained publishen ($(RID))"
-	@echo "  make app             - restore + test + publish"
-	@echo "  make ci              - restore + build + test"
-	@echo "  make release         - WPF-Release (App+Client+Updater+MSI, Windows/pwsh)"
-	@echo "  make run             - App bauen, alte Instanz beenden, neu starten (RUN_CONFIG=$(RUN_CONFIG))"
-	@echo "  make watch           - App mit Hot Reload starten (dotnet watch)"
-	@echo "  make clean           - Build-Artefakte löschen"
-	@echo "  make install         - npm-Abhängigkeiten (tauri-app)"
-	@echo "  make dev             - Tauri + React Dev-Server"
-	@echo "  make build-nsis      - Windows-NSIS-Installer (tauri-app)"
-	@echo "  make build-dmg       - macOS-DMG (tauri-app)"
-	@echo "  make tauri-install   - Alias für install"
-	@echo "  make tauri-dev       - Alias für dev"
-	@echo "  make tauri-test      - Rust- + Frontend-Tests (tauri-app)"
-	@echo "  make tauri-build     - Tauri-Release-Binary ohne Installer"
-	@echo "  make tauri-build-nsis - Alias für build-nsis"
-	@echo "  make tauri-build-dmg - Alias für build-dmg"
-	@echo "  make tauri-ci        - Overlay-npm + Tauri-Tests"
-	@echo "  make tauri-release   - Tauri-Installer nach artifacts/tauri (NSIS/MSI bzw. DMG)"
+	@echo "  make help        - diese Übersicht"
+	@echo "  make install     - npm-Abhängigkeiten (tauri-app + Canvas Overlay)"
+	@echo "  make dev         - Tauri + React Dev-Server"
+	@echo "  make test        - Overlay-, Frontend- und Rust-Tests"
+	@echo "  make build       - Release-Binary ohne Installer"
+	@echo "  make build-nsis  - Windows-NSIS-Installer"
+	@echo "  make build-dmg   - macOS-DMG"
+	@echo "  make canvas      - Canvas Overlay bundlen"
+	@echo "  make canvas-dev  - Overlay-Editor im Browser (Hot-Reload, Mock-Events)"
+	@echo "  make canvas-test - Overlay Typecheck + Tests"
+	@echo "  make ci          - canvas-test + test"
+	@echo "  make release     - Installer nach artifacts/tauri (NSIS/MSI bzw. DMG, pwsh)"
+	@echo "  make clean       - artifacts/ löschen"
 	@echo ""
-	@echo "Tag-Pipeline (.github/workflows/release.yml): WPF-ZIP/MSI + Tauri-NSIS/MSI/DMG + signierte Manifeste"
-	@echo "PR-CI (build.yml tauri): --bundles none, keine Installer"
-	@echo ""
-	@echo "Variablen: CONFIG=$(CONFIG) RUN_CONFIG=$(RUN_CONFIG) RID=$(RID) DOTNET=$(DOTNET) PWSH=$(PWSH)"
+	@echo "Aliasse: tauri-install/-dev/-test/-build/-build-nsis/-build-dmg/-ci/-release"
+	@echo "Tag-Pipeline (.github/workflows/release.yml): Tauri NSIS/MSI/DMG + signierte Manifeste"
 
-CANVAS_DIR := src/CreatorControlSuite.Modules.Overlay/CanvasOverlay
+install:
+	$(MAKE) -C $(TAURI_DIR) install
 
-TAURI_DIR := tauri-app
+dev:
+	$(MAKE) -C $(TAURI_DIR) dev
 
-restore:
-	$(DOTNET) restore $(SLN)
+test:
+	$(MAKE) -C $(TAURI_DIR) test
+
+build:
+	$(MAKE) -C $(TAURI_DIR) build
+
+build-nsis:
+	$(MAKE) -C $(TAURI_DIR) build-nsis
+
+build-dmg:
+	$(MAKE) -C $(TAURI_DIR) build-dmg
 
 canvas:
 	@cd $(CANVAS_DIR) && npm ci --prefer-offline --no-audit --no-fund 2>/dev/null || (cd $(CANVAS_DIR) && npm install --no-audit --no-fund)
@@ -75,103 +58,23 @@ canvas-dev:
 	@cd $(CANVAS_DIR) && npm ci --prefer-offline --no-audit --no-fund 2>/dev/null || (cd $(CANVAS_DIR) && npm install --no-audit --no-fund)
 	cd $(CANVAS_DIR) && npm run dev
 
-build: restore
-	$(DOTNET) build $(SLN) -c $(CONFIG) --no-restore
+canvas-test: canvas
+	cd $(CANVAS_DIR) && npm run typecheck && npm test
 
-test: build
-	@mkdir -p $(TEST_DIR) $(LOG_DIR)
-	$(DOTNET) test $(TESTS) -c $(CONFIG) --no-build \
-		--logger "trx;LogFileName=tests.trx" \
-		--results-directory $(TEST_DIR)
-
-publish: build
-	@mkdir -p $(PUBLISH_DIR) $(LOG_DIR)
-	$(DOTNET) publish $(APP) -c $(CONFIG) -r $(RID) \
-		--self-contained true \
-		-p:PublishReadyToRun=false \
-		-p:DebugType=embedded \
-		-p:ContinuousIntegrationBuild=true \
-		-o $(PUBLISH_DIR)
-	$(DOTNET) publish $(CMDCLIENT) -c $(CONFIG) -r $(RID) \
-		--self-contained true \
-		-p:PublishSingleFile=true \
-		-o $(PUBLISH_DIR)
-	$(DOTNET) publish $(UPDATER) -c $(CONFIG) -r $(RID) \
-		--self-contained true \
-		-p:PublishSingleFile=true \
-		-o $(PUBLISH_DIR)
-
-app: restore test publish
-	@echo "Publish: $(PUBLISH_DIR)"
-
-ci: restore build test
-
-# Kurz-Targets (kein Konflikt mit .NET build/test)
-install:
-	$(MAKE) -C $(TAURI_DIR) install
-
-dev:
-	$(MAKE) -C $(TAURI_DIR) dev
-
-build-nsis:
-	$(MAKE) -C $(TAURI_DIR) build-nsis
-
-build-dmg:
-	$(MAKE) -C $(TAURI_DIR) build-dmg
-
-tauri-install: install
-tauri-dev: dev
-tauri-build-nsis: build-nsis
-tauri-build-dmg: build-dmg
-
-tauri-test:
-	$(MAKE) -C $(TAURI_DIR) test
-
-tauri-build:
-	$(MAKE) -C $(TAURI_DIR) build
-
-tauri-ci: canvas tauri-test
-
-tauri-release:
-	@command -v $(PWSH) >/dev/null 2>&1 || { echo "$(PWSH) nicht gefunden"; exit 1; }
-	$(PWSH) -NoProfile -ExecutionPolicy Bypass -File ./build/Build-Tauri-Release.ps1
+ci: canvas-test test
 
 release:
 	@command -v $(PWSH) >/dev/null 2>&1 || { echo "$(PWSH) nicht gefunden"; exit 1; }
-	$(PWSH) -NoProfile -ExecutionPolicy Bypass -File ./build/Build-Release.ps1 -Configuration $(CONFIG)
-
-# App bauen, laufende Instanz beenden, neu starten.
-# Override: make run RUN_CONFIG=Release
-run:
-	$(PWSH) -NoProfile -ExecutionPolicy Bypass -File ./build/Build-And-Restart-App.ps1 -Configuration $(RUN_CONFIG)
-
-watch:
-	$(PWSH) -NoProfile -ExecutionPolicy Bypass -File ./scripts/run-app-hotreload.ps1 -Configuration $(CONFIG)
-
-# C# coding style: .editorconfig + SDK `dotnet format`
-# Whitespace + Style sind solution-weit reliable.
-# Analyzers (CA*) separat: viele Fixes unterstützen kein „Alle korrigieren“ /
-# MSBuildWorkspace lehnt Compilation-Option-Änderungen ab.
-FORMAT_STYLE_EXCLUDE := IDE1006,IDE0060
-
-format: restore
-	$(DOTNET) format whitespace $(SLN) --verbosity minimal
-	$(DOTNET) format style $(SLN) \
-		--severity info \
-		--exclude-diagnostics $(FORMAT_STYLE_EXCLUDE) \
-		--verbosity minimal
-
-format-analyzers: restore
-	$(DOTNET) format analyzers $(SLN) --severity warn --verbosity minimal
-
-format-check: restore
-	$(DOTNET) format whitespace $(SLN) --verify-no-changes --verbosity minimal
-	$(DOTNET) format style $(SLN) \
-		--severity info \
-		--exclude-diagnostics $(FORMAT_STYLE_EXCLUDE) \
-		--verify-no-changes \
-		--verbosity minimal
+	$(PWSH) -NoProfile -ExecutionPolicy Bypass -File ./build/Build-Tauri-Release.ps1
 
 clean:
-	rm -rf $(ARTIFACTS)
-	$(DOTNET) clean $(SLN) -c $(CONFIG) || true
+	rm -rf artifacts
+
+tauri-install: install
+tauri-dev: dev
+tauri-test: test
+tauri-build: build
+tauri-build-nsis: build-nsis
+tauri-build-dmg: build-dmg
+tauri-ci: ci
+tauri-release: release

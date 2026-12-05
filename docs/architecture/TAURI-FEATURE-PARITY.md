@@ -1,6 +1,6 @@
 # Tauri: Feature-Parität und Abnahme
 
-Stand: 5. Dezember 2026. Referenz ist der vom Nutzer ausgewählte C#-Funktionsumfang. **Alle Pakete des verbindlichen Umfangs sind implementiert und automatisiert geprüft.** Offen ist ausschließlich die installierte Windows-/macOS-Betriebsabnahme (Checkboxen) und danach die Cutover-Entscheidung des Nutzers; bis dahin bleibt WPF verfügbar.
+Stand: 5. Dezember 2026. Referenz ist der vom Nutzer ausgewählte C#-Funktionsumfang. **Alle Pakete des verbindlichen Umfangs sind implementiert und automatisiert geprüft.** Offen ist die installierte Betriebsabnahme (Checkboxen; maßgeblich macOS, Windows zurückgestellt). Der Cutover ist ausgeführt: WPF/.NET wurde am 5. Dezember 2026 auf Nutzerentscheidung aus dem Repository entfernt; Verweise auf C#/WPF in dieser Matrix beschreiben die Referenzimplementierung aus der Git-Historie.
 
 **Nutzerentscheidung 5. Dezember 2026:** Die Windows-Abnahme ist vorerst zurückgestellt und blockiert den Abschluss nicht; maßgeblich ist die macOS-Abnahme.
 
@@ -8,7 +8,7 @@ Verbindliches Arbeitsziel, priorisierte Restliste und Abschlusskriterien: [Umset
 
 ## Verbindlicher Umfang
 
-Workflow/Automatisierungsmodul, externe Steuerung/Multi-PC, jegliche Lizenzierung und Rechtstexte/Zustimmungsdialoge entfallen (Lizenz/Rechtstexte auch in WPF entfernt). Workflow-Seite, Navigation, Sidecar-Commands, Supervisor und Shell-Abhängigkeit wurden entfernt. YouTube Music nutzt eine native Rust-HTTP-Bridge. Die vorhandenen WPF-Module und ihre Release-Strecke bleiben verfügbar. Historische Settings-Felder dieser Module bleiben zur verlustfreien Datenkompatibilität erhalten; MU4 berücksichtigt außerdem die bisherigen Musikpräferenzen aus Workflow-Settings.
+Workflow/Automatisierungsmodul, externe Steuerung/Multi-PC, jegliche Lizenzierung und Rechtstexte/Zustimmungsdialoge entfallen (Lizenz/Rechtstexte auch in WPF entfernt). Workflow-Seite, Navigation, Sidecar-Commands, Supervisor und Shell-Abhängigkeit wurden entfernt. YouTube Music nutzt eine native Rust-HTTP-Bridge. Historische Settings-Felder dieser Module bleiben zur verlustfreien Datenkompatibilität erhalten; MU4 berücksichtigt außerdem die bisherigen Musikpräferenzen aus Workflow-Settings.
 
 DA2 enthält keine Workflow-Steuerung. Die Workflow- und EX-Abhängigkeiten der ursprünglichen Planung entfallen. Musikautomationen MU4 bleiben ein eigenes gewünschtes Paket; MU5 betrifft vorerst interne Alerts. Lokale IPC aus den technischen Vorgaben ist als Named Pipe unter Windows und Unix-Socket unter macOS umgesetzt; daraus wird keine neue externe Bedienoberfläche abgeleitet.
 
@@ -110,7 +110,7 @@ Automatisiert geprüft: Rust-Workspace, Frontend-Vitest, TypeScript und Produkti
 
 HTTP-Tests verwenden echte lokale Server mit temporären Daten. Spotify/Twitch-Tests verwenden kontrollierte lokale Gegenstellen; sie belegen keine Berechtigung oder Erreichbarkeit eines echten Accounts. OBS-Renderer hat WebSocket-Integrationstests für Playback/Stoppen ohne Quellenerstellung und sichtbare Fehler beim Ausblenden. Native Tauri-IPC prüft zentrale Commands einschließlich belegtem Server-Port und echter Persistenz; weitere Commands bleiben offen. Kein Live-Stream wurde ausgelöst.
 
-Offen bleibt die gesamte Installations-/Betriebsabnahme auf Windows und macOS: Datenmigration, Verbindungen, OBS-Browserquellen, Chat/Musik/Alerts, Abbruch/Wiederanlauf, Neustart/Persistenz und Updateabschluss. WPF bleibt bis zu dieser Abnahme verfügbar.
+Offen bleibt die installierte Betriebsabnahme (maßgeblich macOS): Datenmigration, Verbindungen, OBS-Browserquellen, Chat/Musik/Alerts, Abbruch/Wiederanlauf, Neustart/Persistenz und Updateabschluss.
 
 ## macOS-Smoke-Test des App-Bundles (5. Dezember 2026)
 
@@ -128,7 +128,7 @@ Beide Bundles bestehen alle Punkte. Der lokale Release-Build scheiterte zunächs
 
 1. M1–M4 sind implementiert und automatisiert geprüft (Rust-Workspace, Frontend-Vitest, TypeScript-Verträge).
 2. M5 (Nutzer, [Checkliste](../guides/TAURI-ACCEPTANCE-CHECKLIST.md)): installierte Windows-/macOS-Pakete aus der Release-Pipeline mit echten Konten/OBS durchgehen und die Abnahme-Checkboxen setzen – insbesondere Datenmigration, Verbindungen, OBS-Browserquellen, Chat/Musik/Alerts, Autostart/Infobereich, dauerhafter Twitch-Login und tatsächlicher Updateabschluss.
-3. Danach Cutover-Entscheidung; bis dahin bleibt WPF verfügbar.
+3. Cutover: am 5. Dezember 2026 ausgeführt (WPF entfernt).
 
 Details und Abschlusskriterien je Meilenstein: [Umsetzungsplan](TAURI-IMPLEMENTATION-PLAN.md).
 

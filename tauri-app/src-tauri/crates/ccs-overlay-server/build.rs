@@ -2,7 +2,7 @@ use std::{env, fs, path::Path};
 
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../src/CreatorControlSuite.Modules.Overlay/CanvasOverlay");
+        .join("../../../overlay/CanvasOverlay");
     let mut entries = Vec::new();
     for dir in ["editor", "view", "solo", "shared"] {
         collect(&root, &root.join(dir), &mut entries);

@@ -4552,7 +4552,10 @@ fn saving_desktop_options_toggles_autostart_and_close_to_tray() {
         let window = WebviewWindowBuilder::new(&app, "main", Default::default())
             .build()
             .unwrap();
-        crate::desktop::AUTOSTART_CALLS.lock().unwrap().clear();
+        // Recorders are process-wide; only this app's data root counts (tests run in parallel).
+        let scope = root.path().to_path_buf();
+        let autostart = || crate::desktop::recorded_autostart(&scope);
+        let tray = || crate::desktop::recorded_minimize_to_tray(&scope);
         let original = call(&window, "get_settings", json!({})).unwrap();
         let mut edited = original.clone();
         edited["General"]["StartWithWindows"] = json!(true);
@@ -4563,8 +4566,8 @@ fn saving_desktop_options_toggles_autostart_and_close_to_tray() {
             json!({"original":original,"settings":edited}),
         )
         .unwrap();
-        assert!(crate::desktop::minimize_to_tray());
-        assert_eq!(*crate::desktop::AUTOSTART_CALLS.lock().unwrap(), vec![true]);
+        assert_eq!(tray(), Some(true));
+        assert_eq!(autostart(), vec![true]);
         // Saving unrelated changes does not touch the OS entry again.
         let current = call(&window, "get_settings", json!({})).unwrap();
         let mut renamed = current.clone();
@@ -4575,7 +4578,7 @@ fn saving_desktop_options_toggles_autostart_and_close_to_tray() {
             json!({"original":current,"settings":renamed}),
         )
         .unwrap();
-        assert_eq!(crate::desktop::AUTOSTART_CALLS.lock().unwrap().len(), 1);
+        assert_eq!(autostart().len(), 1);
         let current = call(&window, "get_settings", json!({})).unwrap();
         let mut off = current.clone();
         off["General"]["StartWithWindows"] = json!(false);
@@ -4586,11 +4589,8 @@ fn saving_desktop_options_toggles_autostart_and_close_to_tray() {
             json!({"original":current,"settings":off}),
         )
         .unwrap();
-        assert!(!crate::desktop::minimize_to_tray());
-        assert_eq!(
-            *crate::desktop::AUTOSTART_CALLS.lock().unwrap(),
-            vec![true, false]
-        );
+        assert_eq!(tray(), Some(false));
+        assert_eq!(autostart(), vec![true, false]);
         let _ = saved;
     });
 }

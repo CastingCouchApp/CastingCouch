@@ -2,7 +2,7 @@ param([string]$Output = (Join-Path $PSScriptRoot "dev-keys"))
 Set-StrictMode -Version 1.0
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
-$AppKeys = Join-Path $Root "src\CreatorControlSuite.App\Keys"
+$AppKeys = Join-Path $Root "tauri-app\src-tauri\keys"
 [void](New-Item -ItemType Directory -Path $Output -Force)
 [void](New-Item -ItemType Directory -Path $AppKeys -Force)
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out (Join-Path $Output "update-private.pem")

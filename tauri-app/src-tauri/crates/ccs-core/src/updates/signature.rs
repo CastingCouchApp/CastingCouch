@@ -7,9 +7,9 @@ use rsa::signature::Verifier;
 use rsa::RsaPublicKey;
 use sha2::Sha256;
 
-/// Same PEM as `src/CreatorControlSuite.App/Keys/update-public.pem`.
+/// Same PEM as `tauri-app/src-tauri/keys/update-public.pem`.
 pub const UPDATE_PUBLIC_KEY_PEM: &str =
-    include_str!("../../../../../../src/CreatorControlSuite.App/Keys/update-public.pem");
+    include_str!("../../../../keys/update-public.pem");
 
 /// Canonical RSA-SHA256 payload, 1:1 with `UpdateManifestCanonical` / `New-UpdateArtifacts.ps1`.
 pub fn canonical_payload(manifest: &UpdateManifest) -> String {

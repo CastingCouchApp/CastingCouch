@@ -1,6 +1,6 @@
 # Tauri-Migration — Status und Verträge
 
-Stand: 5. Dezember 2026 — alle Pakete des verbindlichen Umfangs sind implementiert und automatisiert geprüft; offen sind die installierte Windows-/macOS-Abnahme und die Cutover-Entscheidung.
+Stand: 5. Dezember 2026 — Cutover ausgeführt: Die Tauri-App ist das einzige Produkt, der WPF/.NET-Stack wurde aus dem Repository entfernt. Alle Pakete des verbindlichen Umfangs sind implementiert und automatisiert geprüft; die installierte macOS-Abnahme läuft über die [Checkliste](../guides/TAURI-ACCEPTANCE-CHECKLIST.md).
 
 Aktueller Umsetzungs- und Abnahmestand: [`TAURI-FEATURE-PARITY.md`](TAURI-FEATURE-PARITY.md).
 Verbindliches Arbeitsziel und nächste Meilensteine: [`TAURI-IMPLEMENTATION-PLAN.md`](TAURI-IMPLEMENTATION-PLAN.md).
@@ -8,8 +8,7 @@ Die folgende Bestandsaufnahme vom August beschreibt den Ausgangspunkt; ihre Stub
 
 Historische Agent-Prompts: [`TAURI-PHASE-PROMPTS.md`](TAURI-PHASE-PROMPTS.md). Für die aktuelle Fortsetzung gelten Umsetzungsplan und Feature-Matrix.
 
-CastingCouch wird strangler-artig von WPF/.NET 10 nach **Tauri 2** (Windows + macOS) portiert.
-Die WPF-App bleibt bis zur installierten Abnahme und Cutover-Entscheidung das produktive Release; `tauri-app/` ist der neue Stack.
+CastingCouch wurde strangler-artig von WPF/.NET 10 nach **Tauri 2** (Windows + macOS) portiert. `tauri-app/` ist der einzige Stack; der letzte WPF-Quellstand liegt in der Git-Historie, WPF-Dokumente unter [`../archive/wpf/`](../archive/wpf/).
 
 ## Isolierter Testbetrieb
 
@@ -25,9 +24,11 @@ tauri-app/
     crates/ccs-secrets
     crates/ccs-overlay-server
     crates/ccs-modules
-src/                   WPF/.NET (legacy, weiter CI-gebaut)
-src/.../CanvasOverlay  Overlay-Frontend (vanilla TS, OBS-kompatibel)
-version.json           Versionsquelle für Tauri (`8.0.0-beta1` ↔ `8.0.0-beta.1`)
+  overlay/CanvasOverlay  Overlay-Frontend (vanilla TS, OBS-kompatibel, esbuild)
+  overlay/ChatOverlay    Standalone-Chat-Overlay (`/chat`)
+  overlay/ytmusic-bridge.js  YouTube-Music-Bookmarklet
+  src-tauri/keys         Öffentlicher Update-Schlüssel
+version.json             Versionsquelle (`8.0.0-beta1` ↔ SemVer `8.0.0-beta.1`)
 ```
 
 ## Kommunikationsverträge
@@ -46,7 +47,7 @@ Mehrere Pfade sind in Tauri nur gemountet, nicht verhaltensgleich (501/204/Hardc
 
 ## Datenpfade
 
-Gleicher Ordner wie WPF: `%LocalAppData%/CreatorControlSuite` bzw. `~/Library/Application Support/CreatorControlSuite`.
+Gleicher Ordner wie die frühere WPF-App: `%LocalAppData%/CreatorControlSuite` bzw. `~/Library/Application Support/CreatorControlSuite`.
 Datei: `settings.json` (SchemaVersion 2, PascalCase). Secrets: OS-Keyring statt DPAPI.
 
 ## Historischer Modul-Status (30. August 2026)
@@ -69,17 +70,19 @@ Datei: `settings.json` (SchemaVersion 2, PascalCase). Secrets: OS-Keyring statt 
 Komplexe Rest-Module (YouTube Music, Workflow-Schritt, Multi-PC-Agent) bleiben in .NET, bis Rust-Parität steht.
 Der Tauri-Host spawnt optional `CreatorControlSuite.CommandClient.exe --sidecar --port 18765` (Windows, Loopback-JSON), wenn `Sidecar.Enabled` oder `CCS_SIDECAR=1` gesetzt ist und die Binary existiert. macOS überspringt den Spawn. Vertrag: [`TAURI-SIDECAR.md`](TAURI-SIDECAR.md).
 
-## Cutover (Phase 6, gestoppt 30. Aug 2026)
+## Cutover (5. Dezember 2026)
 
-**Nicht ausgeführt.** Overlay/OBS/Twitch sind nicht feature-paritätisch. CI, Makefile, App-Pfad, Release-Skill, User-Guide und Sidecar unverändert.
+Ausgeführt nach Nutzerentscheidung „WPF komplett entfernen“:
 
-Unverändert (WPF bleibt Default):
+- Entfernt: alle C#-Projekte (`src/`), xUnit-/E2E-/Installer-Tests (`tests/`), WiX-Installer, `CreatorControlSuite.sln`, `Directory.*.props`, `global.json`, WPF-Build-Skripte und .NET-CI-Jobs.
+- Verschoben: Canvas Overlay, Chat-Overlay und YouTube-Music-Bridge nach `tauri-app/overlay/`, Update-Public-Key nach `tauri-app/src-tauri/keys/`, Overlay-Pack-Fixtures in die Tests von `ccs-overlay-server`.
+- CI: `build.yml` (Overlay, Skripte, Security, Tauri Win/macOS), `codeql.yml` (JavaScript/TypeScript + Rust), `release.yml` (nur Tauri-Bundles + signierte Tauri-Manifeste).
+- Datenkompatibilität bleibt: gleicher Datenordner, `settings.json` Schema 2, Legacy-Import mit Vorschau.
+- Bestehende WPF-Installationen erhalten kein automatisches Update mehr (kein `update-manifest.json`); Umstieg einmalig per Tauri-Setup, siehe [User-Guide](../guides/TAURI-USER-MIGRATION.md).
 
-- WPF in `.github/workflows/build.yml` Job `dotnet` + `package`.
-- Tauri zusätzlich (`tauri` Job, Windows + macOS, `--bundles none`).
-- Tag-Release (`.github/workflows/release.yml`): WPF-ZIP/MSI **und** Tauri-NSIS/MSI/DMG.
-- Default-Makefile: `make ci` = .NET; `make tauri-ci` = Tauri+Overlay-Frontend; `make tauri-release` = Installer nach `artifacts/tauri`.
-- Nach Parität: WPF-Jobs auf `legacy` setzen, `src/CreatorControlSuite.App` nach `legacy/` verschieben. Prompt 6 dann erneut.
+### Erster Cutover-Versuch (Phase 6, gestoppt 30. August 2026)
+
+Damals nicht ausgeführt, weil Overlay/OBS/Twitch nicht feature-paritätisch waren. Die folgenden Blocker sind inzwischen behoben (siehe [Feature-Matrix](TAURI-FEATURE-PARITY.md)).
 
 ### Historische Blocker Overlay
 
@@ -115,6 +118,6 @@ Kein `channel.chat.message` / delete / clear → Overlay-Chat tot. Helix nur `GE
 
 ## Versionen
 
-- .NET: `Directory.Build.props` `<Version>8.0.0-beta1</Version>`
-- Tauri: `version.json` + `tauri-app/src-tauri/tauri.conf.json` (`8.0.0-beta.1`, SemVer für Bundler)
+- Quelle: `version.json` (`version` = Release-/Tag-Version, `tauriVersion` = SemVer für Bundler)
+- Abgeleitet: `tauri-app/src-tauri/tauri.conf.json` und `tauri-app/package.json`
 - Sync: `./scripts/sync-tauri-version.ps1`

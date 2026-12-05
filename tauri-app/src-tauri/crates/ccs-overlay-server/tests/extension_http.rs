@@ -7,13 +7,13 @@ use std::{
 };
 
 const MANIFEST: &[u8] = include_bytes!(
-    "../../../../../tests/CreatorControlSuite.Tests/Fixtures/overlay-pack/cool-kit/manifest.json"
+    "fixtures/overlay-pack/cool-kit/manifest.json"
 );
-const WIDGET: &[u8] = include_bytes!("../../../../../tests/CreatorControlSuite.Tests/Fixtures/overlay-pack/cool-kit/widgets/banner/index.js");
-const EFFECT: &[u8] = include_bytes!("../../../../../tests/CreatorControlSuite.Tests/Fixtures/overlay-pack/cool-kit/effects/sparkle/index.js");
-const ANIMATION: &[u8] = include_bytes!("../../../../../tests/CreatorControlSuite.Tests/Fixtures/overlay-pack/cool-kit/animations/wobble/index.js");
-const FONT: &[u8] = include_bytes!("../../../../../tests/CreatorControlSuite.Tests/Fixtures/overlay-pack/cool-kit/fonts/CoolFont.woff2");
-const SVG: &[u8] = include_bytes!("../../../../../tests/CreatorControlSuite.Tests/Fixtures/overlay-pack/cool-kit/assets/icons/logo.svg");
+const WIDGET: &[u8] = include_bytes!("fixtures/overlay-pack/cool-kit/widgets/banner/index.js");
+const EFFECT: &[u8] = include_bytes!("fixtures/overlay-pack/cool-kit/effects/sparkle/index.js");
+const ANIMATION: &[u8] = include_bytes!("fixtures/overlay-pack/cool-kit/animations/wobble/index.js");
+const FONT: &[u8] = include_bytes!("fixtures/overlay-pack/cool-kit/fonts/CoolFont.woff2");
+const SVG: &[u8] = include_bytes!("fixtures/overlay-pack/cool-kit/assets/icons/logo.svg");
 
 fn fixture(version: &str, css: &str, widget: &[u8]) -> Vec<u8> {
     let mut manifest: Value = serde_json::from_slice(MANIFEST).unwrap();

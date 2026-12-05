@@ -1,6 +1,6 @@
 # Tauri: Arbeitsziel und verbleibende Umsetzung
 
-Stand: 5. Dezember 2026. **M1–M4 sind implementiert und automatisiert geprüft; alle 53 Pakete der Feature-Matrix stehen auf „Implementiert“.** Offen ist ausschließlich M5: die installierte Windows-/macOS-Betriebsabnahme durch den Nutzer und danach die Cutover-Entscheidung. Dieser Plan ersetzte die frühere unspezifische Arbeitsanweisung „Stelle die App umschreibung fertig!!“.
+Stand: 5. Dezember 2026. **M1–M4 sind implementiert und automatisiert geprüft; alle 53 Pakete der Feature-Matrix stehen auf „Implementiert“.** Der Cutover ist ausgeführt (5. Dezember 2026, Nutzerentscheidung): WPF/.NET wurde aus dem Repository entfernt. Offen ist M5: die installierte macOS-Betriebsabnahme durch den Nutzer (Windows-Abnahme zurückgestellt). Dieser Plan ersetzte die frühere unspezifische Arbeitsanweisung „Stelle die App umschreibung fertig!!“.
 
 **Nutzerentscheidung 5. Dezember 2026:** Die Windows-Abnahme ist vorerst zurückgestellt und blockiert den Abschluss nicht; maßgeblich ist die macOS-Abnahme.
 

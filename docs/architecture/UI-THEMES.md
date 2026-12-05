@@ -1,5 +1,7 @@
 # UI-Themes
 
+> Hinweis: Abschnitte zu XAML-ResourceDictionaries beschreiben die entfernte WPF-App; die Tauri-App bildet die Themes über CSS-Variablen (`data-theme`, `tauri-app/src/lib/app-settings.ts`) ab.
+
 Die CastingCouch unterstützt austauschbare App-Shell-Themes (Farben + Fonts). Overlay-/Broadcast-Branding bleibt davon getrennt.
 
 ## Auswahl und Persistenz

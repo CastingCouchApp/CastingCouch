@@ -26,7 +26,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 }
 
 Set-Location $tauriApp
-npm ci --prefix ../src/CreatorControlSuite.Modules.Overlay/CanvasOverlay
+npm ci --prefix overlay/CanvasOverlay
 if ($LASTEXITCODE -ne 0) { throw "Canvas npm ci fehlgeschlagen." }
 npm ci
 if ($LASTEXITCODE -ne 0) { throw "Tauri npm ci fehlgeschlagen." }
