@@ -2,6 +2,8 @@
 
 Stand: 5. Dezember 2026. Referenz ist der vom Nutzer ausgewählte C#-Funktionsumfang. **Alle Pakete des verbindlichen Umfangs sind implementiert und automatisiert geprüft.** Offen ist ausschließlich die installierte Windows-/macOS-Betriebsabnahme (Checkboxen) und danach die Cutover-Entscheidung des Nutzers; bis dahin bleibt WPF verfügbar.
 
+**Nutzerentscheidung 5. Dezember 2026:** Die Windows-Abnahme ist vorerst zurückgestellt und blockiert den Abschluss nicht; maßgeblich ist die macOS-Abnahme.
+
 Verbindliches Arbeitsziel, priorisierte Restliste und Abschlusskriterien: [Umsetzungsplan](TAURI-IMPLEMENTATION-PLAN.md). M1 ist implementiert und automatisiert geprüft; nächster Meilenstein sind die verbleibenden Bedienpult-/OBS-/Alert-Funktionen in M2. Die späteren „Fortsetzung“-Abschnitte dokumentieren historische Zwischenstände.
 
 ## Verbindlicher Umfang

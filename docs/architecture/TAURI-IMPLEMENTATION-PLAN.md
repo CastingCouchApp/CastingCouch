@@ -2,6 +2,8 @@
 
 Stand: 5. Dezember 2026. **M1–M4 sind implementiert und automatisiert geprüft; alle 53 Pakete der Feature-Matrix stehen auf „Implementiert“.** Offen ist ausschließlich M5: die installierte Windows-/macOS-Betriebsabnahme durch den Nutzer und danach die Cutover-Entscheidung. Dieser Plan ersetzte die frühere unspezifische Arbeitsanweisung „Stelle die App umschreibung fertig!!“.
 
+**Nutzerentscheidung 5. Dezember 2026:** Die Windows-Abnahme ist vorerst zurückgestellt und blockiert den Abschluss nicht; maßgeblich ist die macOS-Abnahme.
+
 ## Verbindliches Gesamtziel
 
 Die ausgewählten C#-Funktionen in Tauri auf Windows und macOS vollständig bedienbar machen: vorhandene Daten kompatibel übernehmen, OBS/Twitch/Musik verbinden, Overlay/Chat/Alerts im Stream verwenden, Unterbrechungen und Neustart beherrschen und Installation einschließlich Updateabschluss nachweisen. Jede verbleibende Funktionslücke erhält einen abgegrenzten Nutzerablauf, eine C#-Referenz und überprüfbare Abschlusskriterien. Erst nach dokumentierter Betriebsabnahme ist der Wechsel von WPF zulässig.

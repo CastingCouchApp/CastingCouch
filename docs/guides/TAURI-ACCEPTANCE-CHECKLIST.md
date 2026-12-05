@@ -2,6 +2,8 @@
 
 Ziel: die in der [Feature-Matrix](../architecture/TAURI-FEATURE-PARITY.md) als „Implementiert“ geführten Pakete mit **installierten** Paketen auf Windows und macOS bestätigen. Jede Zeile einmal pro Plattform abhaken; Fehler mit Supportpaket (Diagnose → „Supportpaket erstellen“) melden. Erst danach Abnahme-Checkboxen der Matrix setzen und über den Cutover entscheiden.
 
+**Nutzerentscheidung 5. Dezember 2026:** Die Windows-Abnahme ist vorerst zurückgestellt und blockiert den Abschluss nicht; maßgeblich ist die macOS-Abnahme. Die Spalte „Win“ ist bis auf Weiteres optional.
+
 Vorbereitung: Release-Pakete aus `.github/workflows/release.yml` (NSIS/MSI bzw. DMG) auf einem Rechner ohne Repository. Für Probeläufe ohne echte Daten: `CASTINGCOUCH_DATA_ROOT=<Testordner>` setzen.
 
 | Win | Mac | Schritt | Matrix |
