@@ -8,7 +8,7 @@ Vorbereitung: Release-Pakete aus `.github/workflows/release.yml` (NSIS/MSI bzw. 
 
 | Win | Mac | Schritt | Matrix |
 |---|---|---|---|
-| [ ] | [ ] | Installation, Start ohne Repository; zweite Instanz wird verhindert | B2, B5 |
+| [ ] | [x] | Installation, Start ohne Repository; zweite Instanz wird verhindert (macOS: Release-Bundle, [Smoke-Test](../architecture/TAURI-FEATURE-PARITY.md) 5.12.2026) | B2, B5 |
 | [ ] | [ ] | Rechtstexte bestätigen, Ersteinrichtung abschließen (bzw. vorhandene WPF-Daten werden ohne Wizard übernommen) | SYS1, SYS2 |
 | [ ] | [ ] | Vorhandene WPF-Daten: Einstellungen, Profile, Layouts, Chat-Verlauf sichtbar; Legacy-Import mit Vorschau | B4, SYS3, SYS4 |
 | [ ] | [ ] | Backup erstellen, Vorschau prüfen, wiederherstellen | SYS4 |
