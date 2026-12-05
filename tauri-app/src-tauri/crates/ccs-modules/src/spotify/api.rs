@@ -35,12 +35,15 @@ impl SpotifyApiClient {
     }
 
     pub async fn get_current_user(&self, access_token: &str) -> ModuleResult<SpotifyUser> {
+        let timer = super::inspector::start("Web API", "GET", &self.me_url());
         let response = self
             .http
             .get(self.me_url())
             .header("Authorization", format!("Bearer {access_token}"))
             .send()
-            .await?;
+            .await;
+        timer.response(&response);
+        let response = response?;
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
         if !status.is_success() {
@@ -60,12 +63,15 @@ impl SpotifyApiClient {
     }
 
     pub async fn get_currently_playing(&self, access_token: &str) -> ModuleResult<NowPlaying> {
+        let timer = super::inspector::start("Web API", "GET", &self.currently_playing_url());
         let response = self
             .http
             .get(self.currently_playing_url())
             .header("Authorization", format!("Bearer {access_token}"))
             .send()
-            .await?;
+            .await;
+        timer.response(&response);
+        let response = response?;
         let status = response.status();
         if status.as_u16() == 204 {
             return Ok(NowPlaying::default());

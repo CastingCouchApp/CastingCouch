@@ -13,6 +13,7 @@ import {
     Download,
     Info,
     Music,
+    Activity,
 } from "lucide-react";
 
 import { cn } from "../../lib/cn";
@@ -34,6 +35,8 @@ const nav = [
     { to: "/alerts", label: "Alerts", icon: Bell },
 
     { to: "/settings", label: "Einstellungen", icon: Settings },
+
+    { to: "/diagnostics", label: "Diagnose", icon: Activity },
 
     { to: "/updates", label: "Updates", icon: Download },
 

@@ -1,10 +1,12 @@
 pub mod backup;
+pub mod diagnostics;
 pub mod instance;
 pub mod legacy_migration;
 pub mod logging;
 pub mod music_statistics;
 pub mod paths;
 pub mod profiles;
+pub mod redact;
 pub mod service_launcher;
 pub mod settings;
 pub mod setup;

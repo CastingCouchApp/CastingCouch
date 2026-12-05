@@ -2641,6 +2641,138 @@ async fn import_legacy(
     Ok(json!({"plan":plan,"backup":backup}))
 }
 
+async fn readiness_facts<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+) -> ccs_core::diagnostics::ReadinessFacts {
+    let setup = ccs_core::setup::SetupStore::new(&state.paths.data_root);
+    let settings_error = match state.settings.load().await {
+        Ok(settings) => ccs_core::store::validate_settings(&settings).err().map(|e| e.to_string()),
+        Err(error) => Some(error.to_string()),
+    };
+    let overlay_error = {
+        let server = state.overlay.lock().await;
+        let data_error = state.hub.live.data.read().unwrap().get("serverError").cloned();
+        match (server.as_ref().is_some_and(|s| s.is_running()), data_error) {
+            (_, Some(Value::String(error))) => Some(error),
+            (true, _) => None,
+            (false, _) => Some("Overlay-Server läuft nicht.".into()),
+        }
+    };
+    let _ = app;
+    ccs_core::diagnostics::ReadinessFacts {
+        settings_error,
+        consent_required: setup.legal_consent().map(|c| c.required()).unwrap_or(true),
+        legal_drafts: ccs_core::setup::legal_documents().iter().any(|d| d.draft),
+        first_run_required: setup.first_run().map(|f| f.required()).unwrap_or(true),
+        data_root_error: ccs_core::diagnostics::probe_writable(&state.paths.data_root),
+        log_error: logging::sink().and_then(|sink| sink.last_error()),
+        overlay_error,
+        update_key_valid: ccs_core::updates::update_public_key_valid(),
+        recent_crash_reports: ccs_core::diagnostics::recent_crash_reports(&state.paths.crash_reports, 7),
+    }
+}
+#[tauri::command]
+async fn diagnostics_snapshot<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+) -> Result<Value, String> {
+    let facts = readiness_facts(&app, &state).await;
+    let readiness = ccs_core::diagnostics::evaluate(&facts);
+    let overlay_port = state.overlay.lock().await.as_ref().map(|s| s.port);
+    Ok(json!({
+        "modules": [state.obs.status().await, state.twitch.status().await, state.spotify.status().await],
+        "readiness": readiness,
+        "runtime": {
+            "version": env!("CARGO_PKG_VERSION"),
+            "os": std::env::consts::OS,
+            "arch": std::env::consts::ARCH,
+            "memoryMb": ccs_core::diagnostics::process_memory_mb(),
+            "dataRoot": state.paths.data_root,
+            "logs": state.paths.logs,
+            "crashReports": state.paths.crash_reports,
+            "overlayPort": overlay_port,
+        },
+    }))
+}
+#[tauri::command]
+async fn diagnostics_logs(max: Option<u32>) -> Result<Vec<logging::LogEntry>, String> {
+    let sink = logging::sink().ok_or("Protokollierung ist nicht aktiv.")?;
+    let max = max.unwrap_or(1000).clamp(1, 5000) as usize;
+    blocking(move || sink.read_recent(max)).await
+}
+#[tauri::command]
+async fn export_logs(path: String) -> Result<usize, String> {
+    let sink = logging::sink().ok_or("Protokollierung ist nicht aktiv.")?;
+    blocking(move || {
+        let mut entries = sink.read_recent(5000)?;
+        entries.reverse();
+        let text: Vec<String> = entries.iter().map(logging::LogEntry::to_text).collect();
+        std::fs::write(&path, text.join("\n")).map_err(|e| format!("Logs konnten nicht exportiert werden: {e}"))?;
+        Ok(entries.len())
+    })
+    .await
+}
+#[tauri::command]
+async fn create_support_package<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<Vec<String>, String> {
+    let facts = readiness_facts(&app, &state).await;
+    let readiness = ccs_core::diagnostics::evaluate(&facts);
+    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let logs = match logging::sink() {
+        Some(sink) => sink.read_recent(5000).unwrap_or_default(),
+        None => vec![],
+    };
+    let data_root = state.paths.data_root.clone();
+    let crash = state.paths.crash_reports.clone();
+    let runtime = json!({"version":env!("CARGO_PKG_VERSION"),"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"memoryMb":ccs_core::diagnostics::process_memory_mb()});
+    let result = blocking(move || {
+        ccs_core::diagnostics::write_support_package(
+            std::path::Path::new(&path),
+            &ccs_core::diagnostics::SupportInput {
+                settings: &settings,
+                logs: &logs,
+                runtime,
+                readiness: &readiness,
+                data_root: &data_root,
+                crash_reports: &crash,
+            },
+        )
+    })
+    .await;
+    match &result {
+        Ok(_) => state.notifications.record("Supportpaket erstellt.", "Info"),
+        Err(error) => state.notifications.record(error, "Fehler"),
+    }
+    result
+}
+#[tauri::command]
+async fn spotify_api_inspector(
+    filter: String,
+) -> Result<ccs_modules::spotify::inspector::InspectorSnapshot, String> {
+    Ok(ccs_modules::spotify::inspector::snapshot(&filter))
+}
+#[tauri::command]
+async fn open_diagnostics_folder<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    folder: String,
+) -> Result<(), String> {
+    let path = match folder.as_str() {
+        "logs" => state.paths.logs.clone(),
+        "crash" => state.paths.crash_reports.clone(),
+        "data" => state.paths.data_root.clone(),
+        _ => return Err("Unbekannter Ordner.".into()),
+    };
+    std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -2798,6 +2930,12 @@ pub fn run() {
             app_paths,
             overlay_health_url,
             app_version,
+            diagnostics_snapshot,
+            diagnostics_logs,
+            export_logs,
+            create_support_package,
+            spotify_api_inspector,
+            open_diagnostics_folder,
             list_backups,
             create_backup,
             preview_backup,
@@ -2847,6 +2985,7 @@ pub fn run() {
                     if let Err(error) = state.hub.flush_history() {
                         error!(%error,"Chat-Verlauf konnte nicht gespeichert werden");
                     }
+                    logging::end_session(&state.paths.data_root);
                 }
             }
         });
@@ -2974,6 +3113,12 @@ fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     paths.ensure_dirs().map_err(|e| e.to_string())?;
     let _ = logging::init_logging(&paths.logs);
     let lock = Some(SingleInstanceLock::acquire(&paths.lock_file)?);
+    logging::install_crash_reporter(paths.crash_reports.clone(), env!("CARGO_PKG_VERSION").into());
+    let unexpected_end =
+        logging::begin_session(&paths.data_root, &paths.crash_reports, env!("CARGO_PKG_VERSION"));
+    if let Some(report) = &unexpected_end {
+        warn!(report = %report.display(), "Vorherige Sitzung wurde unerwartet beendet");
+    }
     let settings = Arc::new(JsonSettingsStore::new(paths.settings_file.clone()));
     let hub = Arc::new(RealtimeHub::new());
     let bridge = OverlayEventBridge::new(hub.clone());
@@ -3208,6 +3353,12 @@ fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let notifications = Arc::new(ccs_modules::notifications::NotificationRuntime::new(
         &paths.data_root,
     ));
+    if unexpected_end.is_some() {
+        notifications.record(
+            "Die vorherige Sitzung wurde unerwartet beendet. Ein Crashbericht liegt unter Diagnose.",
+            "Warnung",
+        );
+    }
     match ccs_core::setup::SetupStore::new(&paths.data_root)
         .register_start(env!("CARGO_PKG_VERSION"), chrono::Utc::now())
     {

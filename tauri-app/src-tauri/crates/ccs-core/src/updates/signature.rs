@@ -32,6 +32,11 @@ pub fn verify_manifest_signature(manifest: &UpdateManifest) -> bool {
     verify_manifest_signature_with_key(manifest, UPDATE_PUBLIC_KEY_PEM)
 }
 
+/// Readiness check: the embedded update key can be parsed.
+pub fn update_public_key_valid() -> bool {
+    RsaPublicKey::from_public_key_pem(UPDATE_PUBLIC_KEY_PEM.trim()).is_ok()
+}
+
 pub fn verify_manifest_signature_with_key(manifest: &UpdateManifest, public_pem: &str) -> bool {
     if manifest.signature.trim().is_empty() {
         return false;

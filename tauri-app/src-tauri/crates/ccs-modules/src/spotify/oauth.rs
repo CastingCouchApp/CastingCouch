@@ -238,6 +238,7 @@ impl SpotifyOAuthClient {
         verifier: &str,
     ) -> ModuleResult<SpotifyTokenSet> {
         Self::validate_client_id(client_id)?;
+        let timer = super::inspector::start("OAuth", "POST", &self.token_url);
         let response = self
             .http
             .post(&self.token_url)
@@ -249,7 +250,9 @@ impl SpotifyOAuthClient {
                 ("code_verifier", verifier),
             ])
             .send()
-            .await?;
+            .await;
+        timer.response(&response);
+        let response = response?;
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
         if !status.is_success() {
@@ -269,6 +272,7 @@ impl SpotifyOAuthClient {
                 "Der Spotify-Token ist abgelaufen. Bitte Spotify neu autorisieren.".into(),
             ));
         }
+        let timer = super::inspector::start("OAuth", "POST", &self.token_url);
         let response = self
             .http
             .post(&self.token_url)
@@ -278,7 +282,9 @@ impl SpotifyOAuthClient {
                 ("refresh_token", refresh_token),
             ])
             .send()
-            .await?;
+            .await;
+        timer.response(&response);
+        let response = response?;
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
         if !status.is_success() {

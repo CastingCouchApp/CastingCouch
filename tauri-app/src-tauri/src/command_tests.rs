@@ -3137,6 +3137,8 @@ pub(super) fn test_app_with_clients(
             setup_status,
             accept_legal_documents,
             complete_first_run,
+            diagnostics_snapshot,
+            create_support_package,
             list_backups,
             create_backup,
             preview_backup,
@@ -4504,5 +4506,40 @@ fn backup_and_legacy_import_commands_preview_before_writing_and_keep_safety_copi
         let list = call(&window, "list_backups", json!({})).unwrap();
         assert_eq!(list.as_array().unwrap().len(), 3);
         assert!(call(&window, "restore_backup", json!({"id":"../settings.json"})).is_err());
+    });
+}
+
+#[test]
+fn diagnostics_report_readiness_runtime_and_write_a_redacted_support_package() {
+    tauri::async_runtime::block_on(async {
+        let root = tempfile::tempdir().unwrap();
+        let app = test_app(root.path().into());
+        let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        let snapshot = call(&window, "diagnostics_snapshot", json!({})).unwrap();
+        let checks = snapshot["readiness"]["checks"].as_array().unwrap();
+        let status = |area: &str| {
+            checks.iter().find(|c| c["area"] == area).unwrap()["status"].clone()
+        };
+        assert_eq!(status("Konfiguration"), "OK");
+        assert_eq!(status("Update Public Key"), "OK");
+        assert_eq!(status("Rechtliche Bestätigung"), "Warnung");
+        // The test app has no overlay server.
+        assert_eq!(status("Overlay-Server"), "Fehler");
+        assert_eq!(snapshot["readiness"]["ready"], false);
+        assert_eq!(snapshot["modules"].as_array().unwrap().len(), 3);
+        assert_eq!(snapshot["runtime"]["version"], env!("CARGO_PKG_VERSION"));
+        let target = root.path().join("support.ccssupport");
+        let warnings = call(
+            &window,
+            "create_support_package",
+            json!({"path":target.display().to_string()}),
+        )
+        .unwrap();
+        assert!(warnings.as_array().unwrap().is_empty());
+        let mut zip = zip::ZipArchive::new(std::fs::File::open(&target).unwrap()).unwrap();
+        assert!(zip.by_name("settings-sanitized.json").is_ok());
+        assert!(zip.by_name("runtime-health.json").is_ok());
     });
 }

@@ -1,4 +1,5 @@
 mod api;
+pub mod inspector;
 mod playback;
 pub use playback::{SpotifyAction, SpotifyQuery};
 mod oauth;

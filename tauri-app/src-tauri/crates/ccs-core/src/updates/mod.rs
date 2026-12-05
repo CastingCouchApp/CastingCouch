@@ -6,7 +6,7 @@ pub mod signature;
 
 pub use apply::{apply_verified_update, installer_launch_command, launch_installer};
 pub use signature::{
-    canonical_payload, verify_manifest_signature, verify_manifest_signature_with_key,
+    canonical_payload, update_public_key_valid, verify_manifest_signature, verify_manifest_signature_with_key,
     UPDATE_PUBLIC_KEY_PEM,
 };
 
