@@ -2524,6 +2524,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(StartupState::default())
+        .manage(InstallationInfo::default())
         .setup(|app| {
             if let Err(error) = initialize(app) {
                 if error
@@ -2551,6 +2552,11 @@ pub fn run() {
             dashboard_asset_choices,
             dashboard_obs_preview,
             startup_error,
+            setup_status,
+            legal_documents,
+            accept_legal_documents,
+            complete_first_run,
+            quit_app,
             overlay_runtime_status,
             open_twitch_chat,
             twitch_action,
@@ -2714,6 +2720,103 @@ pub fn run() {
                 }
             }
         });
+}
+
+#[derive(Default)]
+struct InstallationInfo(std::sync::Mutex<Option<ccs_core::setup::InstallationTransition>>);
+
+async fn setup_snapshot<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+) -> Result<Value, String> {
+    let store = ccs_core::setup::SetupStore::new(&state.paths.data_root);
+    let mut warnings = vec![];
+    let consent_required = store.legal_consent().map(|c| c.required()).unwrap_or_else(|e| {
+        warnings.push(e);
+        true
+    });
+    let first_run_required = store.first_run().map(|f| f.required()).unwrap_or_else(|e| {
+        warnings.push(e);
+        true
+    });
+    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let installation = app
+        .try_state::<InstallationInfo>()
+        .and_then(|info| info.0.lock().unwrap().clone());
+    Ok(json!({
+        "consentRequired": consent_required,
+        "firstRunRequired": first_run_required,
+        "documents": ccs_core::setup::legal_documents(),
+        "draft": ccs_core::setup::FirstRunDraft::from_settings(&settings),
+        "installation": installation,
+        "warnings": warnings,
+    }))
+}
+#[tauri::command]
+async fn setup_status<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+) -> Result<Value, String> {
+    setup_snapshot(&app, &state).await
+}
+#[tauri::command]
+async fn legal_documents() -> Result<Vec<ccs_core::setup::LegalDocument>, String> {
+    Ok(ccs_core::setup::legal_documents())
+}
+#[tauri::command]
+async fn accept_legal_documents<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    eula_accepted: bool,
+    privacy_acknowledged: bool,
+) -> Result<Value, String> {
+    if !eula_accepted || !privacy_acknowledged {
+        return Err("Bitte beide Bestätigungen aktivieren.".into());
+    }
+    ccs_core::setup::SetupStore::new(&state.paths.data_root).accept_legal(chrono::Utc::now())?;
+    setup_snapshot(&app, &state).await
+}
+#[tauri::command]
+async fn complete_first_run<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    draft: ccs_core::setup::FirstRunDraft,
+) -> Result<Value, String> {
+    let store = ccs_core::setup::SetupStore::new(&state.paths.data_root);
+    if store.legal_consent()?.required() {
+        return Err("Bitte zuerst die rechtlichen Hinweise bestätigen.".into());
+    }
+    {
+        let _mutation = state.settings_mutation.lock().await;
+        let original = state.settings.read_value().await.map_err(|e| e.to_string())?;
+        let edited = draft.apply(&original)?;
+        state
+            .settings
+            .save_edit(&original, &edited)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    store.complete_first_run(chrono::Local::now())?;
+    state
+        .notifications
+        .record("Ersteinrichtung abgeschlossen.", "Info");
+    setup_snapshot(&app, &state).await
+}
+/// SYS6: an installed update is confirmed on the first start of the new version.
+fn update_completion_notice(
+    transition: &ccs_core::setup::InstallationTransition,
+) -> Option<String> {
+    transition.is_upgrade.then(|| {
+        format!(
+            "Update abgeschlossen: {} → {}.",
+            transition.previous_version.as_deref().unwrap_or("unbekannt"),
+            transition.current_version
+        )
+    })
+}
+#[tauri::command]
+fn quit_app<R: tauri::Runtime>(app: AppHandle<R>) {
+    app.exit(0);
 }
 
 #[derive(Default)]
@@ -2975,6 +3078,18 @@ fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let notifications = Arc::new(ccs_modules::notifications::NotificationRuntime::new(
         &paths.data_root,
     ));
+    match ccs_core::setup::SetupStore::new(&paths.data_root)
+        .register_start(env!("CARGO_PKG_VERSION"), chrono::Utc::now())
+    {
+        Ok(transition) => {
+            if let Some(notice) = update_completion_notice(&transition) {
+                info!("{notice}");
+                notifications.record(&notice, "Info");
+            }
+            *app.state::<InstallationInfo>().0.lock().unwrap() = Some(transition);
+        }
+        Err(error) => warn!(%error, "Installationsstatus konnte nicht gespeichert werden"),
+    }
     runtime::bind_stream_history(
         &obs,
         stream_history.clone(),

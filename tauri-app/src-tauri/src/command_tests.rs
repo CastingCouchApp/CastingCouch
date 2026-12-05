@@ -3134,6 +3134,9 @@ pub(super) fn test_app_with_clients(
             dashboard_image_preview,
             dashboard_asset_choices,
             dashboard_obs_preview,
+            setup_status,
+            accept_legal_documents,
+            complete_first_run,
             duplicate_canvas,
             delete_canvas,
             chat_history,
@@ -4365,5 +4368,85 @@ fn profile_apply_rejects_occupied_port_and_restarts_server_on_success() {
     assert_eq!(
         call(&restarted_window, "get_settings", json!({})).unwrap()["Overlay"]["WebServerPort"],
         port
+    );
+}
+
+#[test]
+fn setup_gates_require_consent_then_first_run_and_persist_csharp_files() {
+    tauri::async_runtime::block_on(async {
+        let root = tempfile::tempdir().unwrap();
+        let app = test_app(root.path().into());
+        let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        let status = call(&window, "setup_status", json!({})).unwrap();
+        assert_eq!(status["consentRequired"], true);
+        assert_eq!(status["firstRunRequired"], true);
+        assert_eq!(status["documents"][0]["id"], "eula");
+        assert_eq!(status["draft"]["obsPort"], 4455);
+        let error = call(
+            &window,
+            "accept_legal_documents",
+            json!({"eulaAccepted":true,"privacyAcknowledged":false}),
+        )
+        .unwrap_err();
+        assert_eq!(error, "Bitte beide Bestätigungen aktivieren.");
+        // The wizard cannot complete before the legal gate.
+        let mut draft = status["draft"].clone();
+        draft["displayName"] = json!("Couch TV");
+        draft["channelName"] = json!("couchtv");
+        assert!(call(&window, "complete_first_run", json!({"draft":draft.clone()})).is_err());
+        call(
+            &window,
+            "accept_legal_documents",
+            json!({"eulaAccepted":true,"privacyAcknowledged":true}),
+        )
+        .unwrap();
+        let consent: Value = serde_json::from_slice(
+            &std::fs::read(root.path().join("legal-consent.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(consent["EulaVersion"], "draft-2026-07-13");
+        draft["obsPort"] = json!(70000);
+        assert_eq!(
+            call(&window, "complete_first_run", json!({"draft":draft.clone()})).unwrap_err(),
+            "Bitte einen gültigen OBS-Port eintragen."
+        );
+        assert!(!root.path().join("first-run.json").exists());
+        draft["obsPort"] = json!(4460);
+        let done = call(&window, "complete_first_run", json!({"draft":draft})).unwrap();
+        assert_eq!(done["consentRequired"], false);
+        assert_eq!(done["firstRunRequired"], false);
+        let settings: Value = serde_json::from_slice(
+            &std::fs::read(root.path().join("settings.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(settings["Branding"]["DisplayName"], "Couch TV");
+        assert_eq!(settings["Twitch"]["ChannelName"], "couchtv");
+        assert_eq!(settings["Obs"]["Port"], 4460);
+        let first_run: Value =
+            serde_json::from_slice(&std::fs::read(root.path().join("first-run.json")).unwrap())
+                .unwrap();
+        assert_eq!(first_run["Completed"], true);
+        assert_eq!(first_run["CompletedVersion"], 1);
+        let journal = call(&window, "notifications_snapshot", json!({"filter":"Alle"})).unwrap();
+        assert!(journal["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["message"] == "Ersteinrichtung abgeschlossen."));
+    });
+}
+
+#[test]
+fn update_completion_is_reported_only_after_a_version_change() {
+    let root = tempfile::tempdir().unwrap();
+    let store = ccs_core::setup::SetupStore::new(root.path());
+    let first = store.register_start("8.0.0", chrono::Utc::now()).unwrap();
+    assert_eq!(update_completion_notice(&first), None);
+    let upgrade = store.register_start("8.1.0", chrono::Utc::now()).unwrap();
+    assert_eq!(
+        update_completion_notice(&upgrade).as_deref(),
+        Some("Update abgeschlossen: 8.0.0 → 8.1.0.")
     );
 }

@@ -15,6 +15,7 @@ import {
 import { queryKeys, tauriInvoke } from "../lib/api";
 import { Profiles } from "../features/settings/Profiles";
 import { ChatAppearanceSettings } from "../features/settings/ChatAppearanceSettings";
+import { LegalDocuments } from "../features/settings/LegalDocuments";
 
 export const Route = createFileRoute("/settings")({
     component: SettingsPage,
@@ -90,6 +91,7 @@ function SettingsPage() {
                 saving={save.isPending}
             />
             <Profiles onApplied={() => setProfileRevision(value => value + 1)} />
+            <LegalDocuments />
         </>
     );
 }

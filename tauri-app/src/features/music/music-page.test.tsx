@@ -16,7 +16,9 @@ vi.mock("../../lib/api", async (original) => ({
     tauriInvoke: (cmd: string, args: unknown) =>
         cmd === "startup_error"
             ? Promise.resolve(null)
-            : cmd === "overlay_runtime_status"
+            : cmd === "setup_status"
+              ? Promise.resolve({ consentRequired: false, firstRunRequired: false, documents: [], draft: null, warnings: [] })
+              : cmd === "overlay_runtime_status"
               ? Promise.resolve({ running: true, error: null })
               : invokeMock(cmd, args),
 }));

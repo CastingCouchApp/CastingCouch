@@ -5,6 +5,7 @@ pub mod paths;
 pub mod profiles;
 pub mod service_launcher;
 pub mod settings;
+pub mod setup;
 pub mod spotify_states;
 pub mod store;
 pub mod updates;

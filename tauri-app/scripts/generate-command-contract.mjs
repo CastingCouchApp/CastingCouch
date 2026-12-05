@@ -30,6 +30,8 @@ const domainFiles = {
     TwitchQuery: ["twitch/operations.rs", "query"],
 };
 const structFiles = {
+    FirstRunDraft: "../../ccs-core/src/setup.rs",
+    LegalDocument: "../../ccs-core/src/setup.rs",
     AudioBatchResult: "obs/audio.rs",
     NotificationItem: "notifications.rs",
     NotificationSnapshot: "notifications.rs",
