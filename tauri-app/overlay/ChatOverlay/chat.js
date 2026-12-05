@@ -91,53 +91,67 @@
     }
   }
 
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;");
+  // Chat content comes from Twitch users: build DOM nodes, never HTML strings.
+  function safeImageUrl(value) {
+    const raw = String(value ?? "").trim();
+    if (!raw) return "";
+    try {
+      const url = new URL(raw, location.href);
+      return url.protocol === "https:" || url.protocol === "http:" ? raw : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function image(className, url, alt, title) {
+    const img = document.createElement("img");
+    img.className = className;
+    img.src = url;
+    img.alt = alt || "";
+    if (title) img.title = title;
+    return img;
+  }
+
+  function parseList(json) {
+    try {
+      const parsed = JSON.parse(json || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   }
 
   function renderParts(partsJson) {
-    let parts = [];
-    try {
-      parts = JSON.parse(partsJson || "[]");
-    } catch {
-      return "";
+    const fragment = document.createDocumentFragment();
+    for (const part of parseList(partsJson)) {
+      if (!part) continue;
+      const text = String(part.text || "");
+      const url = part.type === "emote" ? safeImageUrl(part.url) : "";
+      fragment.append(url ? image("emote", url, text, text) : document.createTextNode(text));
     }
-
-    return parts.map((part) => {
-      if (part.type === "emote" && part.url) {
-        const alt = escapeHtml(part.text || "");
-        return `<img class="emote" src="${escapeHtml(part.url)}" alt="${alt}" title="${alt}" />`;
-      }
-      return escapeHtml(part.text || "");
-    }).join("");
+    return fragment;
   }
 
   function renderBadges(badgesJson) {
-    let badges = [];
-    try {
-      const parsed = JSON.parse(badgesJson || "[]");
-      badges = Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return "";
+    const fragment = document.createDocumentFragment();
+    for (const badge of parseList(badgesJson)) {
+      const url = badge ? safeImageUrl(badge.url) : "";
+      if (url) fragment.append(image("badge-icon", url, "", String(badge.title || badge.setId || "")));
     }
+    return fragment;
+  }
 
-    return badges
-      .filter((badge) => badge && badge.url)
-      .map((badge) => {
-        const title = escapeHtml(badge.title || badge.setId || "");
-        return `<img class="badge-icon" src="${escapeHtml(badge.url)}" alt="" title="${title}" />`;
-      })
-      .join("");
+  function span(className, content) {
+    const el = document.createElement("span");
+    el.className = className;
+    el.append(content);
+    return el;
   }
 
   function clearStatusIfNeeded() {
     const status = root.querySelector(".status");
     if (status) {
-      root.innerHTML = "";
+      root.replaceChildren();
     }
   }
 
@@ -207,10 +221,9 @@
 
     const color = resolveChatUserColor(data.color, userLogin || data.userName);
 
-    line.innerHTML =
-      `${renderBadges(data.badges)}` +
-      `<span class="user" style="color:${color}">${escapeHtml(data.userName || data.userLogin || "user")}:</span>` +
-      `<span class="message">${renderParts(data.parts)}</span>`;
+    const user = span("user", `${data.userName || data.userLogin || "user"}:`);
+    user.style.color = color;
+    line.append(renderBadges(data.badges), user, span("message", renderParts(data.parts)));
 
     root.appendChild(line);
     trimLines();
@@ -223,19 +236,19 @@
     line.className = "line event";
     line.dataset.eventType = payload.type || "";
 
-    const iconUrl = eventIcons[payload.type];
-    const icon = iconUrl
-      ? `<img class="event-icon" src="${escapeHtml(iconUrl)}" alt="" />`
-      : "";
-    const summary = escapeHtml(payload.summary || payload.type || "Event");
-    line.innerHTML = `${icon}<span class="event-summary">${summary}</span>`;
+    const iconUrl = safeImageUrl(eventIcons[payload.type]);
+    if (iconUrl) line.append(image("event-icon", iconUrl, ""));
+    line.append(span("event-summary", String(payload.summary || payload.type || "Event")));
 
     root.appendChild(line);
     trimLines();
   }
 
   function setStatus(text) {
-    root.innerHTML = `<div class="line status">${escapeHtml(text)}</div>`;
+    const status = document.createElement("div");
+    status.className = "line status";
+    status.textContent = String(text ?? "");
+    root.replaceChildren(status);
   }
 
   async function loadConfig() {

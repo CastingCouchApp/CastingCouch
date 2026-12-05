@@ -160,3 +160,39 @@ it("does not resurrect a moderated message from a delayed history response", asy
     await Promise.resolve();
     expect(document.querySelector('[data-message-id="history"]')).toBeNull();
 });
+
+it("renders chat content as text and only loads http(s) images", async () => {
+    await vi.waitFor(() =>
+        expect(document.querySelector('[data-message-id="history"]')).not.toBeNull(),
+    );
+    send({
+        source: "twitch",
+        type: "channel.chat.message",
+        data: {
+            messageId: "evil",
+            userName: '<img src=x onerror="window.__xss=1">',
+            color: "red;background:url(x)",
+            badges: JSON.stringify([
+                { url: "javascript:alert(1)", title: "bad" },
+                { url: "https://cdn.example/badge.png", title: '"><b>t</b>' },
+            ]),
+            parts: JSON.stringify([
+                { type: "text", text: "<b>bold</b>" },
+                { type: "emote", url: "javascript:alert(1)", text: "Kappa" },
+                { type: "emote", url: "https://cdn.example/e.png", text: "Pog" },
+            ]),
+        },
+    });
+    const line = await vi.waitFor(() => {
+        const el = document.querySelector('[data-message-id="evil"]');
+        expect(el).not.toBeNull();
+        return el as HTMLElement;
+    });
+    expect(line.querySelector("b")).toBeNull();
+    const images = [...line.querySelectorAll("img")].map((img) => img.getAttribute("src"));
+    expect(images).toEqual(["https://cdn.example/badge.png", "https://cdn.example/e.png"]);
+    expect(line.querySelector(".badge-icon")?.getAttribute("title")).toBe('"><b>t</b>');
+    expect(line.querySelector(".user")?.textContent).toBe('<img src=x onerror="window.__xss=1">:');
+    expect(line.querySelector(".message")?.textContent).toBe("<b>bold</b>Kappa");
+    expect((line.querySelector(".user") as HTMLElement).style.color).not.toContain("url");
+});
