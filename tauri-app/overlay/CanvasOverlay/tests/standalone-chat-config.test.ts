@@ -180,6 +180,7 @@ it("renders chat content as text and only loads http(s) images", async () => {
                 { type: "text", text: "<b>bold</b>" },
                 { type: "emote", url: "javascript:alert(1)", text: "Kappa" },
                 { type: "emote", url: "https://cdn.example/e.png", text: "Pog" },
+                { type: "emote", url: "https://user:pw@cdn.example/c.png?s=1#x", text: "Cred" },
             ]),
         },
     });
@@ -190,7 +191,11 @@ it("renders chat content as text and only loads http(s) images", async () => {
     });
     expect(line.querySelector("b")).toBeNull();
     const images = [...line.querySelectorAll("img")].map((img) => img.getAttribute("src"));
-    expect(images).toEqual(["https://cdn.example/badge.png", "https://cdn.example/e.png"]);
+    expect(images).toEqual([
+        "https://cdn.example/badge.png",
+        "https://cdn.example/e.png",
+        "https://cdn.example/c.png?s=1",
+    ]);
     expect(line.querySelector(".badge-icon")?.getAttribute("title")).toBe('"><b>t</b>');
     expect(line.querySelector(".user")?.textContent).toBe('<img src=x onerror="window.__xss=1">:');
     expect(line.querySelector(".message")?.textContent).toBe("<b>bold</b>Kappa");
