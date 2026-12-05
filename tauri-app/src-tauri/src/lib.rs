@@ -1284,29 +1284,23 @@ async fn setup_overlay_source(
     input_name: String,
 ) -> Result<Value, String> {
     let settings = state.settings.load().await.map_err(|e| e.to_string())?;
-    if !settings.overlay.canvases.iter().any(|c| c.id == canvas_id) {
-        return Err("Canvas existiert nicht".into());
-    }
-    let layout = OverlayLayoutStore::new(state.paths.overlay_layouts.clone())
-        .load(&canvas_id)
-        .await
-        .map_err(|e| e.to_string())?;
-    let width = layout["canvasWidth"]
-        .as_u64()
-        .and_then(|n| u32::try_from(n).ok())
-        .ok_or("Canvas-Breite fehlt")?;
-    let height = layout["canvasHeight"]
-        .as_u64()
-        .and_then(|n| u32::try_from(n).ok())
-        .ok_or("Canvas-Höhe fehlt")?;
+    let canvas = settings
+        .overlay
+        .canvases
+        .iter()
+        .find(|canvas| canvas.id == canvas_id)
+        .ok_or("Canvas existiert nicht")?;
+    let source = OverlayLayoutStore::new(&state.paths.overlay_layouts)
+        .browser_source(canvas, settings.overlay.view_url(&canvas_id))
+        .await?;
     state
         .obs
         .ensure_overlay_source(
             &scene_name,
             &input_name,
-            &settings.overlay.view_url(&canvas_id),
-            width,
-            height,
+            &source.url,
+            source.width,
+            source.height,
         )
         .await
         .map_err(|e| e.to_string())

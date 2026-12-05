@@ -23,6 +23,7 @@ use tokio::fs;
 use tower_http::cors::{Any, CorsLayer};
 
 pub fn router(state: OverlayState) -> Router {
+    let dock = crate::obs_dock::router(state.clone());
     Router::new()
         .route("/health", get(health))
         .route("/ws", get(ws_upgrade))
@@ -74,6 +75,7 @@ pub fn router(state: OverlayState) -> Router {
                 .allow_methods(Any)
                 .allow_headers(Any),
         )
+        .merge(dock)
 }
 
 async fn write_origin(request: axum::extract::Request, next: axum::middleware::Next) -> Response {

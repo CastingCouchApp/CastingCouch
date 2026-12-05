@@ -159,6 +159,19 @@ describe("Overlay canvas page", () => {
         );
     });
 
+    it("copies the browser dock URL from the configured overlay server address", async () => {
+        const original = invokeMock.getMockImplementation()!;
+        invokeMock.mockImplementation((command, args) =>
+            command === "overlay_health_url"
+                ? Promise.resolve("http://127.0.0.1:9876/health")
+                : original(command, args),
+        );
+        renderOverlay();
+        fireEvent.click(await screen.findByRole("button", { name: "OBS-Dock-URL kopieren" }));
+        expect(await screen.findByText("OBS-Dock-URL kopiert.")).toBeInTheDocument();
+        expect(writeText).toHaveBeenCalledWith("http://127.0.0.1:9876/obs-dock");
+    });
+
     it("duplicates a canvas", async () => {
         renderOverlay();
         fireEvent.click(

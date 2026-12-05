@@ -40,6 +40,7 @@ async fn server(
         ))
         .await
         .unwrap();
+        let mut dock_url = None;
         while let Some(Ok(Message::Text(text))) = ws.next().await {
             let req: Value = serde_json::from_str(&text).unwrap();
             let d = &req["d"];
@@ -72,6 +73,35 @@ async fn server(
                 "GetStreamStatus" => json!({"outputActive":true,"outputDuration":120000}),
                 "GetRecordStatus" | "GetReplayBufferStatus" | "GetVirtualCamStatus" => {
                     json!({"outputActive":false})
+                }
+                "GetInputList" if fail == "Dock" => {
+                    let mut inputs = vec![
+                        json!({"inputName":"CastingCouch · Pause","inputKind":"browser_source"}),
+                    ];
+                    if dock_url.is_some() {
+                        inputs.push(json!({"inputName":"CastingCouch · Pause (2)","inputKind":"browser_source"}));
+                    }
+                    json!({"inputs":inputs})
+                }
+                "GetInputSettings" if fail == "Dock" => {
+                    let url = if d["requestData"]["inputName"] == "CastingCouch · Pause" {
+                        "https://example.test/other"
+                    } else {
+                        dock_url.as_deref().unwrap()
+                    };
+                    json!({"inputSettings":{"url":url,"width":1280,"height":720}})
+                }
+                "CreateInput" if fail == "Dock" => {
+                    dock_url = Some(
+                        d["requestData"]["inputSettings"]["url"]
+                            .as_str()
+                            .unwrap()
+                            .to_owned(),
+                    );
+                    json!({"sceneItemId":21})
+                }
+                "GetSceneItemList" if fail == "Dock" => {
+                    json!({"sceneItems":[{"sourceName":"CastingCouch · Pause (2)","sceneItemId":21,"sceneItemEnabled":false}]})
                 }
                 "GetInputList" => {
                     json!({"inputs":[{"inputName":"Existing","inputKind":"browser_source"},{"inputName":"Wrong kind","inputKind":"ffmpeg_source"}]})
@@ -338,6 +368,160 @@ async fn overlay_source_creation_and_update_preserve_existing_items() {
         1
     );
     obs.disconnect().await.unwrap();
+    task.await.unwrap();
+}
+
+#[tokio::test]
+async fn obs_dock_serves_its_ui_and_adds_a_canvas_to_the_current_program_scene() {
+    use ccs_core::{AppPaths, JsonSettingsStore};
+    use ccs_overlay_server::{OverlayLayoutStore, OverlayServer};
+
+    let root = tempfile::tempdir().unwrap();
+    let paths = AppPaths::from_root(root.path().into());
+    let settings = Arc::new(JsonSettingsStore::new(&paths.settings_file));
+    let mut saved = settings.load().await.unwrap();
+    saved.overlay.canvases[0].name = "Pause".into();
+    let canvas = saved.overlay.canvases[0].id.clone();
+    settings.save(&saved).await.unwrap();
+    OverlayLayoutStore::new(&paths.overlay_layouts)
+        .save(
+            &canvas,
+            &json!({"canvasWidth":1280,"canvasHeight":720,"items":[]}),
+        )
+        .await
+        .unwrap();
+    let hub = Arc::new(RealtimeHub::new());
+    let (obs, requests, task) = server("Dock").await;
+    *hub.obs.write().unwrap() = Some(obs.clone());
+    let dock = OverlayServer::start(settings, paths, hub, 0).await.unwrap();
+    let base = format!("http://127.0.0.1:{}", dock.port);
+    let http = reqwest::Client::new();
+    let response = http.get(format!("{base}/obs-dock")).send().await.unwrap();
+    assert_eq!(response.status(), 200);
+    assert!(response.headers().contains_key("content-security-policy"));
+    assert!(response
+        .text()
+        .await
+        .unwrap()
+        .contains("Zur Szene hinzufügen"));
+    let response = http
+        .get(format!("{base}/obs-dock/dock.js"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response.headers()["content-type"],
+        "text/javascript; charset=utf-8"
+    );
+    let response = http
+        .get(format!("{base}/obs-dock/state"))
+        .header("origin", "https://example.test")
+        .send()
+        .await
+        .unwrap();
+    assert!(!response
+        .headers()
+        .contains_key("access-control-allow-origin"));
+    let state = response.json::<Value>().await.unwrap();
+    assert_eq!(state["scene"], "Live");
+    assert_eq!(state["canvases"], json!([{"id":canvas,"name":"Pause"}]));
+
+    let add = |canvas_id: &str, scene: &str| {
+        http.post(format!("{base}/obs-dock/sources"))
+            .json(&json!({"canvasId":canvas_id,"scene":scene}))
+    };
+    for origin in ["https://example.test", "http://localhost:8765", "null"] {
+        assert_eq!(
+            add(&canvas, "Live")
+                .header("origin", origin)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            403
+        );
+    }
+    assert_eq!(add(&canvas, "Live").send().await.unwrap().status(), 403);
+    assert_eq!(
+        add(&canvas, "Live")
+            .header("origin", &base)
+            .header("host", "other.test")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    assert_eq!(
+        add("missing", "Live")
+            .header("origin", &base)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
+    assert_eq!(
+        add(&canvas, "Preview")
+            .header("origin", &base)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        409
+    );
+    assert!(!requests
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|r| r["requestType"] == "CreateInput"));
+
+    let submit = || async {
+        add(&canvas, "Live")
+            .header("origin", &base)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()
+    };
+    let (first, second) = tokio::join!(submit(), submit());
+    assert_ne!(first["created"], second["created"]);
+    assert_eq!(first["sceneName"], "Live");
+    assert_eq!(second["inputName"], "CastingCouch · Pause (2)");
+    let commands = requests.lock().unwrap().clone();
+    let creates: Vec<_> = commands
+        .iter()
+        .filter(|r| r["requestType"] == "CreateInput")
+        .collect();
+    assert_eq!(creates.len(), 1);
+    assert_eq!(
+        creates[0]["requestData"],
+        json!({
+            "sceneName":"Live","inputName":"CastingCouch · Pause (2)","inputKind":"browser_source",
+            "inputSettings":{"url":format!("{base}/view/{canvas}"),"width":1280,"height":720},
+            "sceneItemEnabled":true
+        })
+    );
+    assert!(!commands.iter().any(
+        |r| r["requestType"] == "CreateSceneItem" || r["requestType"] == "SetSceneItemEnabled"
+    ));
+    assert!(!commands
+        .iter()
+        .any(|r| r["requestType"] == "SetInputSettings"));
+
+    obs.disconnect().await.unwrap();
+    let response = add(&canvas, "Live")
+        .header("origin", &base)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 503);
+    dock.stop();
     task.await.unwrap();
 }
 

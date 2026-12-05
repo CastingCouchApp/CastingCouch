@@ -6,10 +6,11 @@ pub use chat_history::ChatHistoryBuffer;
 mod hub;
 mod layout_store;
 mod live;
+mod obs_dock;
 mod providers;
 mod routes;
 mod state;
-pub use providers::{ObsOverlayProvider, OverlayFuture};
+pub use providers::{ObsDockError, ObsDockFuture, ObsOverlayProvider, OverlayFuture};
 mod extension_service;
 mod library;
 mod pack_manifest;
@@ -28,7 +29,7 @@ use tracing::info;
 pub use assets::embedded_asset;
 pub use canvas::{CanvasError, CanvasSettingsPersist, OverlayCanvasService};
 pub use hub::RealtimeHub;
-pub use layout_store::OverlayLayoutStore;
+pub use layout_store::{CanvasBrowserSource, OverlayLayoutStore};
 pub use state::OverlayState;
 
 #[derive(Debug, thiserror::Error)]
