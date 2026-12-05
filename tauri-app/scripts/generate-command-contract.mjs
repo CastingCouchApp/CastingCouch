@@ -19,6 +19,7 @@ function split(text) {
 const domainFiles = {
     ObsControl: ["obs/controls.rs", "action"],
     ObsQuery: ["obs/queries.rs", "query"],
+    ObsAudioAction: ["obs/audio.rs", "action"],
     SpotifyAction: ["spotify/playback.rs", "action"],
     SpotifyQuery: ["spotify/playback.rs", "query"],
     MusicAction: ["scene_music.rs", "action"],
@@ -29,6 +30,7 @@ const domainFiles = {
     TwitchQuery: ["twitch/operations.rs", "query"],
 };
 const structFiles = {
+    AudioBatchResult: "obs/audio.rs",
     NotificationItem: "notifications.rs",
     NotificationSnapshot: "notifications.rs",
     PreflightCheck: "preflight.rs",

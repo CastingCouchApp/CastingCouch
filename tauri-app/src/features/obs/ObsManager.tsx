@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { useObsQuery, type Control, type Item } from "./management-api";
 import { SourceControls, NumberSetting } from "./SourceControls";
+import { ObsAudioGroups } from "./ObsAudioGroups";
 const selectClass = "rounded border border-border bg-panel px-2 py-1";
 const contains = (value: string | undefined, search: string) =>
     (value ?? "").toLowerCase().includes(search.trim().toLowerCase());
@@ -376,6 +377,13 @@ function ConnectedManager() {
                                 {i.inputName}: {i.muteError}
                             </p>
                         ))}
+                <ObsAudioGroups
+                    onChanged={() =>
+                        void client.invalidateQueries({
+                            queryKey: ["obs-management"],
+                        })
+                    }
+                />
                 <label className="block">
                     Quellen suchen
                     <Input

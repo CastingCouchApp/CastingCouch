@@ -156,6 +156,12 @@ it("uses scene-item IDs and actual audio state when changing controls", async ()
         }),
     );
     expect(screen.getByLabelText("Lautstärke (dB)")).toHaveValue(-12);
+    fireEvent.click(screen.getByRole("button", { name: "Schnellpegel -10 dB" }));
+    await waitFor(() =>
+        expect(invoke).toHaveBeenCalledWith("obs_control", {
+            control: { action: "set_volume", inputName: "Mic", inputVolumeDb: -10 },
+        }),
+    );
 });
 it("does not query or change OBS while disconnected", () => {
     show(false);

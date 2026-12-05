@@ -1375,6 +1375,103 @@ async fn obs_control(state: State<'_, AppState>, control: ObsControl) -> Result<
     }
     result
 }
+#[tauri::command]
+async fn obs_audio(
+    state: State<'_, AppState>,
+    action: ccs_modules::obs::ObsAudioAction,
+) -> Result<ccs_modules::obs::AudioBatchResult, String> {
+    let result = state.obs.audio_action(action).await;
+    match &result {
+        Ok(batch) => state.notifications.record(
+            &batch.message,
+            if batch.failed.is_empty() { "Info" } else { "Warnung" },
+        ),
+        Err(error) => state
+            .notifications
+            .record(&format!("OBS-Audiofehler: {error}"), "Fehler"),
+    }
+    result.map_err(|e| e.to_string())
+}
+#[tauri::command]
+async fn obs_audio_profiles(state: State<'_, AppState>) -> Result<Vec<Value>, String> {
+    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    Ok(ccs_modules::obs::audio_profiles::profiles(&settings))
+}
+async fn edit_obs_audio_profiles(
+    state: &AppState,
+    name: &str,
+    entries: Option<&[ccs_modules::obs::AudioProfileEntry]>,
+) -> Result<Vec<Value>, String> {
+    let _mutation = state.settings_mutation.lock().await;
+    let original = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let edited = ccs_modules::obs::audio_profiles::with_profile(&original, name, entries)
+        .map_err(|e| e.to_string())?;
+    let saved = state
+        .settings
+        .save_edit(&original, &edited)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(ccs_modules::obs::audio_profiles::profiles(&saved))
+}
+#[tauri::command]
+async fn save_obs_audio_profile(
+    state: State<'_, AppState>,
+    name: String,
+) -> Result<Vec<Value>, String> {
+    let result = async {
+        let entries = state
+            .obs
+            .capture_audio_profile()
+            .await
+            .map_err(|e| e.to_string())?;
+        edit_obs_audio_profiles(&state, &name, Some(&entries)).await
+    }
+    .await;
+    match &result {
+        Ok(_) => state.notifications.record(
+            &format!("OBS-Audio-Profil „{}“ gespeichert.", name.trim()),
+            "Info",
+        ),
+        Err(error) => state.notifications.record(
+            &format!("OBS-Audio-Profil konnte nicht gespeichert werden: {error}"),
+            "Fehler",
+        ),
+    }
+    result
+}
+#[tauri::command]
+async fn apply_obs_audio_profile(
+    state: State<'_, AppState>,
+    name: String,
+) -> Result<ccs_modules::obs::AudioBatchResult, String> {
+    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let entries = ccs_modules::obs::audio_profiles::profile_entries(&settings, &name)
+        .map_err(|e| e.to_string())?;
+    let result = state
+        .obs
+        .apply_audio_profile(&name, &entries)
+        .await
+        .map_err(|e| e.to_string())?;
+    state.notifications.record(
+        &format!(
+            "OBS-Audio-Profil „{name}“ angewendet: {} Quellen.",
+            result.applied
+        ),
+        if result.failed.is_empty() { "Info" } else { "Warnung" },
+    );
+    Ok(result)
+}
+#[tauri::command]
+async fn delete_obs_audio_profile(
+    state: State<'_, AppState>,
+    name: String,
+) -> Result<Vec<Value>, String> {
+    let result = edit_obs_audio_profiles(&state, &name, None).await?;
+    state
+        .notifications
+        .record(&format!("OBS-Audio-Profil „{name}“ gelöscht."), "Info");
+    Ok(result)
+}
 async fn start_obs_stream(state: &AppState) -> Result<Value, String> {
     let _stream_gate = state.stream_end_gate.lock().await;
     let _settings_gate = state.settings_mutation.lock().await;
@@ -2509,6 +2606,11 @@ pub fn run() {
             activate_spotify_device,
             spotify_query,
             obs_control,
+            obs_audio,
+            obs_audio_profiles,
+            save_obs_audio_profile,
+            apply_obs_audio_profile,
+            delete_obs_audio_profile,
             obs_query,
             setup_overlay_source,
             obs_output_status,

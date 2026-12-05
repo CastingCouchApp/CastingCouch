@@ -1,4 +1,6 @@
 import type {AlertDefinition, UpdatePackage} from "./api";
+export type AudioBatchResult = { applied: number; failed: Array<string>; message: string };
+
 export type NotificationItem = { timestamp: string; severity: string; message: string; isRead: boolean };
 
 export type NotificationSnapshot = { entries: Array<NotificationItem>; total: number; unreadCount: number; warnings: Array<string>; recoveryBackup: string | null };
@@ -80,6 +82,12 @@ export type ObsQuery =
   | { query: "audio_sync_offset"; inputName: string }
   | { query: "filters"; sourceName: string }
   | { query: "filter_settings"; sourceName: string; filterName: string };
+
+export type ObsAudioAction =
+  | { action: "mute_all"; muted: boolean }
+  | { action: "solo_category"; category: string }
+  | { action: "mute_category"; category: string; muted: boolean }
+  | { action: "set_category_volume"; category: string; volumeDb: number };
 
 export type SpotifyAction =
   | { action: "play" }
@@ -268,6 +276,11 @@ export type CommandInvocation =
   | [command: "setup_overlay_source", args: { canvasId: string; sceneName: string; inputName: string }]
   | [command: "obs_query", args: { query: ObsQuery }]
   | [command: "obs_control", args: { control: ObsControl }]
+  | [command: "obs_audio", args: { action: ObsAudioAction }]
+  | [command: "obs_audio_profiles", args?: Record<string, never>]
+  | [command: "save_obs_audio_profile", args: { name: string }]
+  | [command: "apply_obs_audio_profile", args: { name: string }]
+  | [command: "delete_obs_audio_profile", args: { name: string }]
   | [command: "obs_output_status", args?: Record<string, never>]
   | [command: "ytm_connect", args?: Record<string, never>]
   | [command: "ytm_disconnect", args?: Record<string, never>]

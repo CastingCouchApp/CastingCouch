@@ -1,4 +1,9 @@
+mod audio;
 mod controls;
+pub use audio::{AudioBatchResult, AudioProfileEntry, ObsAudioAction};
+pub mod audio_profiles {
+    pub use super::audio::{profile_entries, profiles, with_profile};
+}
 mod queries;
 pub use queries::ObsQuery;
 mod protocol;
