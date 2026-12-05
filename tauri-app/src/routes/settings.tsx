@@ -16,6 +16,7 @@ import { queryKeys, tauriInvoke } from "../lib/api";
 import { Profiles } from "../features/settings/Profiles";
 import { ChatAppearanceSettings } from "../features/settings/ChatAppearanceSettings";
 import { LegalDocuments } from "../features/settings/LegalDocuments";
+import { DataBackup } from "../features/settings/DataBackup";
 
 export const Route = createFileRoute("/settings")({
     component: SettingsPage,
@@ -91,6 +92,7 @@ function SettingsPage() {
                 saving={save.isPending}
             />
             <Profiles onApplied={() => setProfileRevision(value => value + 1)} />
+            <DataBackup />
             <LegalDocuments />
         </>
     );
@@ -206,6 +208,15 @@ function SettingsForm({
                             disabled
                             label="TitleBar-Widgets als Cards darstellen (noch nicht verfügbar)"
                             checked={field.state.value}
+                            onChange={field.handleChange}
+                        />
+                    )}
+                </form.Field>
+                <form.Field name="Updates.BackupBeforeUpdate">
+                    {(field) => (
+                        <Checkbox
+                            label="Vor Updates ein Backup erstellen"
+                            checked={field.state.value !== false}
                             onChange={field.handleChange}
                         />
                     )}

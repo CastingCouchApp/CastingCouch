@@ -186,6 +186,8 @@ export type OverlaySettings = {
 export type UpdateSettings = {
   Channel: string;
   CheckOnStartup: boolean;
+  /** C# `Updates.BackupBeforeUpdate`; missing means enabled. */
+  BackupBeforeUpdate?: boolean;
 };
 
 export type SidecarSettings = {

@@ -3137,6 +3137,12 @@ pub(super) fn test_app_with_clients(
             setup_status,
             accept_legal_documents,
             complete_first_run,
+            list_backups,
+            create_backup,
+            preview_backup,
+            restore_backup,
+            preview_legacy_import,
+            import_legacy,
             duplicate_canvas,
             delete_canvas,
             chat_history,
@@ -4449,4 +4455,54 @@ fn update_completion_is_reported_only_after_a_version_change() {
         update_completion_notice(&upgrade).as_deref(),
         Some("Update abgeschlossen: 8.0.0 → 8.1.0.")
     );
+}
+
+#[test]
+fn backup_and_legacy_import_commands_preview_before_writing_and_keep_safety_copies() {
+    tauri::async_runtime::block_on(async {
+        let root = tempfile::tempdir().unwrap();
+        let app = test_app(root.path().into());
+        let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        let settings = || -> Value {
+            serde_json::from_slice(&std::fs::read(root.path().join("settings.json")).unwrap()).unwrap()
+        };
+        call(&window, "setup_status", json!({})).unwrap();
+        let backup = call(&window, "create_backup", json!({})).unwrap();
+        assert_eq!(backup["reason"], "Manuell");
+        assert!(backup["fileCount"].as_u64().unwrap() >= 1);
+        let legacy = root.path().join("old/StreamingSuite");
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(legacy.join("settings.json"), r#"{"obsHost":"10.0.0.9","twitchChannel":"legacychan"}"#).unwrap();
+        let source = legacy.display().to_string();
+        let plan = call(&window, "preview_legacy_import", json!({"sourcePath":source})).unwrap();
+        assert_eq!(plan["changes"][0]["field"], "Obs.Host");
+        assert!(plan.get("settings").is_none());
+        assert_ne!(settings()["Obs"]["Host"], "10.0.0.9");
+        let imported = call(&window, "import_legacy", json!({"sourcePath":source})).unwrap();
+        assert_eq!(imported["backup"]["reason"], "Vor Migration");
+        assert_eq!(settings()["Obs"]["Host"], "10.0.0.9");
+        assert_eq!(settings()["Twitch"]["ChannelName"], "legacychan");
+        let empty = root.path().join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        assert_eq!(
+            call(&window, "import_legacy", json!({"sourcePath":empty.display().to_string()})).unwrap_err(),
+            "Keine importierbaren Daten gefunden."
+        );
+
+        let id = backup["id"].as_str().unwrap();
+        let preview = call(&window, "preview_backup", json!({"id":id})).unwrap();
+        assert!(preview["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["path"] == "settings.json" && e["action"] == "Überschreiben"));
+        let restored = call(&window, "restore_backup", json!({"id":id})).unwrap();
+        assert_eq!(restored["safetyBackup"]["reason"], "Vor Wiederherstellung");
+        assert_ne!(settings()["Obs"]["Host"], "10.0.0.9");
+        let list = call(&window, "list_backups", json!({})).unwrap();
+        assert_eq!(list.as_array().unwrap().len(), 3);
+        assert!(call(&window, "restore_backup", json!({"id":"../settings.json"})).is_err());
+    });
 }

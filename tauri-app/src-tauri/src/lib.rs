@@ -2507,6 +2507,16 @@ async fn apply_update(state: State<'_, AppState>) -> Result<String, String> {
         .and_then(|exe| exe.parent().map(|p| p.to_path_buf()))
         .ok_or_else(|| "Installationsordner nicht ermittelbar.".to_string())?;
     let current_version = env!("CARGO_PKG_VERSION");
+    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    if settings["Updates"]["BackupBeforeUpdate"].as_bool() != Some(false) {
+        let _mutation = state.settings_mutation.lock().await;
+        let backup = backup_service(&state)
+            .create(current_version, "Vor Update")
+            .map_err(|e| format!("Backup vor Update fehlgeschlagen; Update abgebrochen: {e}"))?;
+        state
+            .notifications
+            .record(&format!("Backup vor Update erstellt: {}", backup.id), "Info");
+    }
     apply_verified_update(
         &package,
         &install_dir,
@@ -2516,6 +2526,119 @@ async fn apply_update(state: State<'_, AppState>) -> Result<String, String> {
     )
     .map_err(|e| e.to_string())?;
     Ok("Installer gestartet. Die App kann beendet werden, sobald das Setup läuft.".into())
+}
+
+fn backup_service(state: &AppState) -> ccs_core::backup::BackupService {
+    ccs_core::backup::BackupService::new(&state.paths.data_root, &state.paths.backups)
+}
+async fn blocking<T: Send + 'static>(
+    job: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(job)
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn list_backups(
+    state: State<'_, AppState>,
+) -> Result<Vec<ccs_core::backup::BackupInfo>, String> {
+    let service = backup_service(&state);
+    blocking(move || service.list()).await
+}
+#[tauri::command]
+async fn create_backup(
+    state: State<'_, AppState>,
+) -> Result<ccs_core::backup::BackupInfo, String> {
+    let _mutation = state.settings_mutation.lock().await;
+    let service = backup_service(&state);
+    let result = blocking(move || service.create(env!("CARGO_PKG_VERSION"), "Manuell")).await;
+    match &result {
+        Ok(backup) => state
+            .notifications
+            .record(&format!("Backup erstellt: {}", backup.id), "Info"),
+        Err(error) => state
+            .notifications
+            .record(&format!("Backup fehlgeschlagen: {error}"), "Fehler"),
+    }
+    result
+}
+#[tauri::command]
+async fn preview_backup(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<ccs_core::backup::BackupPreview, String> {
+    let service = backup_service(&state);
+    blocking(move || service.preview(&id)).await
+}
+#[tauri::command]
+async fn restore_backup(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<ccs_core::backup::RestoreResult, String> {
+    let _mutation = state.settings_mutation.lock().await;
+    let service = backup_service(&state);
+    let backup = id.clone();
+    let result = blocking(move || service.restore(&backup, env!("CARGO_PKG_VERSION"))).await;
+    match &result {
+        Ok(done) => state.notifications.record(
+            &format!(
+                "Backup „{id}“ wiederhergestellt ({} Dateien). Sicherheitskopie: {}",
+                done.restored, done.safety_backup.id
+            ),
+            "Info",
+        ),
+        Err(error) => state
+            .notifications
+            .record(&format!("Wiederherstellung fehlgeschlagen: {error}"), "Fehler"),
+    }
+    result
+}
+#[tauri::command]
+async fn detect_legacy_installations(
+) -> Result<Vec<ccs_core::legacy_migration::LegacyCandidate>, String> {
+    blocking(|| {
+        Ok(ccs_core::legacy_migration::detect(
+            &ccs_core::legacy_migration::default_roots(),
+        ))
+    })
+    .await
+}
+#[tauri::command]
+async fn preview_legacy_import(
+    state: State<'_, AppState>,
+    source_path: String,
+) -> Result<ccs_core::legacy_migration::LegacyImportPlan, String> {
+    let settings = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    ccs_core::legacy_migration::plan(std::path::Path::new(&source_path), &settings)
+}
+#[tauri::command]
+async fn import_legacy(
+    state: State<'_, AppState>,
+    source_path: String,
+) -> Result<Value, String> {
+    let _mutation = state.settings_mutation.lock().await;
+    let original = state.settings.read_value().await.map_err(|e| e.to_string())?;
+    let plan = ccs_core::legacy_migration::plan(std::path::Path::new(&source_path), &original)?;
+    if plan.imported_items.is_empty() {
+        return Err("Keine importierbaren Daten gefunden.".into());
+    }
+    let service = backup_service(&state);
+    let backup = blocking(move || service.create(env!("CARGO_PKG_VERSION"), "Vor Migration"))
+        .await
+        .map_err(|e| format!("Backup vor Migration fehlgeschlagen, nichts geändert: {e}"))?;
+    state
+        .settings
+        .save_edit(&original, &plan.settings)
+        .await
+        .map_err(|e| format!("{e}. Backup: {}", backup.id))?;
+    state.notifications.record(
+        &format!(
+            "Migration abgeschlossen. Importiert: {}",
+            plan.imported_items.join(", ")
+        ),
+        if plan.warnings.is_empty() { "Info" } else { "Warnung" },
+    );
+    Ok(json!({"plan":plan,"backup":backup}))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -2675,6 +2798,13 @@ pub fn run() {
             app_paths,
             overlay_health_url,
             app_version,
+            list_backups,
+            create_backup,
+            preview_backup,
+            restore_backup,
+            detect_legacy_installations,
+            preview_legacy_import,
+            import_legacy,
             check_updates,
             download_update,
             apply_update,

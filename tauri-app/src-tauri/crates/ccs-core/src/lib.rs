@@ -1,4 +1,6 @@
+pub mod backup;
 pub mod instance;
+pub mod legacy_migration;
 pub mod logging;
 pub mod music_statistics;
 pub mod paths;

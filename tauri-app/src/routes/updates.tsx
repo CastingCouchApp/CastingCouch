@@ -130,7 +130,7 @@ function UpdatesPage() {
         </Button>
       </div>
       <p className="text-sm text-muted">
-        Vor der Installation wird der aktuelle App-Ordner nach Backups kopiert. Danach startet der
+        Vor der Installation werden die App-Daten gesichert (abschaltbar unter Einstellungen) und der aktuelle App-Ordner nach Backups kopiert. Danach startet der
         NSIS-/MSI- bzw. DMG-Installer.
       </p>
     </div>

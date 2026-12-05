@@ -16,6 +16,7 @@ tokio = { version = "1", features = ["fs", "io-util", "sync"] }
 uuid = { version = "1", features = ["v4"] }
 fs4 = "0.13"
 sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 rsa = { version = "0.9", features = ["pem", "sha2"] }
 base64 = "0.22"
 sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
