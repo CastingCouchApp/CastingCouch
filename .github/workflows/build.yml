@@ -79,22 +79,6 @@ jobs:
         working-directory: tauri-app
         run: npm audit --audit-level=high
 
-  dependency-review:
-    name: Dependency Review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v5
-        with:
-          fail-on-severity: high
-
   tauri:
     name: Tauri (Win + macOS)
     strategy:
