@@ -11,6 +11,10 @@ Historische Agent-Prompts: [`TAURI-PHASE-PROMPTS.md`](TAURI-PHASE-PROMPTS.md). F
 CastingCouch wird strangler-artig von WPF/.NET 10 nach **Tauri 2** (Windows + macOS) portiert.
 Die WPF-App bleibt bis zur installierten Abnahme und Cutover-Entscheidung das produktive Release; `tauri-app/` ist der neue Stack.
 
+## Isolierter Testbetrieb
+
+`CASTINGCOUCH_DATA_ROOT=<Ordner>` ersetzt den Standard-Datenordner (z. B. für Abnahme- oder Smoke-Tests ohne Eingriff in echte Daten). Leer oder nicht gesetzt: OS-Standard (`CreatorControlSuite` unter dem lokalen App-Datenordner).
+
 ## Layout
 
 ```
