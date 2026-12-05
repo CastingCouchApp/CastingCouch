@@ -212,10 +212,8 @@ function mockInvoke<T>(cmd: string, args?: Record<string, unknown>): T {
             return [] as T;
         case "list_backups":
             return [] as T;
-        case "legal_documents":
-            return [] as T;
         case "setup_status":
-            return {consentRequired:false,firstRunRequired:false,documents:[],draft:null,installation:null,warnings:[]} as T;
+            return {firstRunRequired:false,draft:null,installation:null,warnings:[]} as T;
         case "overlay_runtime_status":
             return { running: true, error: null } as T;
         case "list_canvases":

@@ -2712,8 +2712,6 @@ async fn readiness_facts<R: tauri::Runtime>(
     let _ = app;
     ccs_core::diagnostics::ReadinessFacts {
         settings_error,
-        consent_required: setup.legal_consent().map(|c| c.required()).unwrap_or(true),
-        legal_drafts: ccs_core::setup::legal_documents().iter().any(|d| d.draft),
         first_run_required: setup.first_run().map(|f| f.required()).unwrap_or(true),
         data_root_error: ccs_core::diagnostics::probe_writable(&state.paths.data_root),
         log_error: logging::sink().and_then(|sink| sink.last_error()),
@@ -2874,8 +2872,7 @@ pub fn run() {
             dashboard_obs_preview,
             startup_error,
             setup_status,
-            legal_documents,
-            accept_legal_documents,
+
             complete_first_run,
             quit_app,
             overlay_runtime_status,
@@ -3070,13 +3067,6 @@ async fn setup_snapshot<R: tauri::Runtime>(
 ) -> Result<Value, String> {
     let store = ccs_core::setup::SetupStore::new(&state.paths.data_root);
     let mut warnings = vec![];
-    let consent_required = store
-        .legal_consent()
-        .map(|c| c.required())
-        .unwrap_or_else(|e| {
-            warnings.push(e);
-            true
-        });
     let first_run_required = store.first_run().map(|f| f.required()).unwrap_or_else(|e| {
         warnings.push(e);
         true
@@ -3090,9 +3080,7 @@ async fn setup_snapshot<R: tauri::Runtime>(
         .try_state::<InstallationInfo>()
         .and_then(|info| info.0.lock().unwrap().clone());
     Ok(json!({
-        "consentRequired": consent_required,
         "firstRunRequired": first_run_required,
-        "documents": ccs_core::setup::legal_documents(),
         "draft": ccs_core::setup::FirstRunDraft::from_settings(&settings),
         "installation": installation,
         "warnings": warnings,
@@ -3106,32 +3094,12 @@ async fn setup_status<R: tauri::Runtime>(
     setup_snapshot(&app, &state).await
 }
 #[tauri::command]
-async fn legal_documents() -> Result<Vec<ccs_core::setup::LegalDocument>, String> {
-    Ok(ccs_core::setup::legal_documents())
-}
-#[tauri::command]
-async fn accept_legal_documents<R: tauri::Runtime>(
-    app: AppHandle<R>,
-    state: State<'_, AppState>,
-    eula_accepted: bool,
-    privacy_acknowledged: bool,
-) -> Result<Value, String> {
-    if !eula_accepted || !privacy_acknowledged {
-        return Err("Bitte beide Bestätigungen aktivieren.".into());
-    }
-    ccs_core::setup::SetupStore::new(&state.paths.data_root).accept_legal(chrono::Utc::now())?;
-    setup_snapshot(&app, &state).await
-}
-#[tauri::command]
 async fn complete_first_run<R: tauri::Runtime>(
     app: AppHandle<R>,
     state: State<'_, AppState>,
     draft: ccs_core::setup::FirstRunDraft,
 ) -> Result<Value, String> {
     let store = ccs_core::setup::SetupStore::new(&state.paths.data_root);
-    if store.legal_consent()?.required() {
-        return Err("Bitte zuerst die rechtlichen Hinweise bestätigen.".into());
-    }
     {
         let _mutation = state.settings_mutation.lock().await;
         let original = state

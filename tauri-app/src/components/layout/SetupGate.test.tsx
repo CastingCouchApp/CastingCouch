@@ -19,19 +19,11 @@ const draft = {
     endScene: "Ende",
     overlayRoot: "",
 };
-const documents = [
-    { id: "eula", version: "v1", title: "Endbenutzer-Lizenzvereinbarung", text: "EULA TEXT", draft: true },
-    { id: "privacy", version: "v1", title: "Datenschutzhinweise", text: "PRIVACY TEXT", draft: true },
-];
 let status: Record<string, unknown>;
 beforeEach(() => {
-    status = { consentRequired: true, firstRunRequired: true, documents, draft, installation: null, warnings: [] };
+    status = { firstRunRequired: true, draft, installation: null, warnings: [] };
     invoke.mockReset().mockImplementation(async (cmd: string, args: any) => {
         if (cmd === "setup_status") return status;
-        if (cmd === "accept_legal_documents") {
-            status = { ...status, consentRequired: false };
-            return status;
-        }
         if (cmd === "complete_first_run") {
             if (args.draft.obsPort === 1) throw "Bitte einen gültigen OBS-Port eintragen.";
             status = { ...status, firstRunRequired: false };
@@ -54,28 +46,17 @@ function show() {
     return onCompleted;
 }
 
-it("requires both legal confirmations before the wizard and can quit", async () => {
+it("starts directly with the wizard without any legal step and can quit", async () => {
     show();
-    expect(await screen.findByRole("heading", { name: "Rechtliche Hinweise" })).toBeInTheDocument();
-    expect(screen.getByText("EULA TEXT")).toBeInTheDocument();
-    expect(screen.getByText(/Entwürfe/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Datenschutz" }));
-    expect(screen.getByText("PRIVACY TEXT")).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Ich akzeptiere die Endbenutzer-Lizenzvereinbarung."));
-    fireEvent.click(screen.getByRole("button", { name: "Bestätigen und fortfahren" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Bitte beide Bestätigungen aktivieren.");
-    expect(invoke).not.toHaveBeenCalledWith("accept_legal_documents", expect.anything());
-    fireEvent.click(screen.getByRole("button", { name: "Beenden" }));
-    expect(invoke).toHaveBeenCalledWith("quit_app", undefined);
-    fireEvent.click(screen.getByLabelText("Ich habe die Datenschutzhinweise zur Kenntnis genommen."));
-    fireEvent.click(screen.getByRole("button", { name: "Bestätigen und fortfahren" }));
     expect(await screen.findByRole("heading", { name: "Willkommen bei der CastingCouch" })).toBeInTheDocument();
-    expect(invoke).toHaveBeenCalledWith("accept_legal_documents", { eulaAccepted: true, privacyAcknowledged: true });
+    expect(screen.queryByText(/Rechtliche Hinweise|Lizenzvereinbarung|Datenschutz/)).toBeNull();
     expect(screen.queryByText("App ready")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(invoke).toHaveBeenCalledWith("quit_app", undefined);
+    expect(invoke).not.toHaveBeenCalledWith("legal_documents", expect.anything());
 });
 
 it("walks the C# wizard steps with validation and saves the draft", async () => {
-    status.consentRequired = false;
     const onCompleted = show();
     await screen.findByRole("heading", { name: "Willkommen bei der CastingCouch" });
     expect(screen.getByRole("button", { name: "Zurück" })).toBeDisabled();
@@ -109,7 +90,7 @@ it("walks the C# wizard steps with validation and saves the draft", async () => 
 });
 
 it("passes through when no gate is required and shows status warnings", async () => {
-    status = { ...status, consentRequired: false, firstRunRequired: false, warnings: ["first-run.json ist beschädigt"] };
+    status = { ...status, firstRunRequired: false, warnings: ["first-run.json ist beschädigt"] };
     show();
     expect(await screen.findByText("App ready")).toBeInTheDocument();
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));

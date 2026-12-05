@@ -1,75 +1,14 @@
-//! Startup gates compatible with the WPF app: legal consent (SYS2),
-//! first-run wizard (SYS1) and installation state / update completion (SYS6).
+//! Startup state compatible with the WPF app: first-run wizard (SYS1) and installation state / update completion (SYS6).
 //! Files live in the data root with the C# names and PascalCase JSON.
 use chrono::{DateTime, Local, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-pub const LEGAL_CONSENT_FILE: &str = "legal-consent.json";
 pub const FIRST_RUN_FILE: &str = "first-run.json";
 pub const INSTALLATION_STATE_FILE: &str = "installation-state.json";
-/// Same constants as `LegalConsentService` so existing WPF consent stays valid.
-pub const CURRENT_EULA_VERSION: &str = "draft-2026-07-13";
-pub const CURRENT_PRIVACY_VERSION: &str = "draft-2026-07-13";
 /// Same as `FirstRunService.CurrentWizardVersion`.
 pub const CURRENT_WIZARD_VERSION: i32 = 1;
-
-const EULA_TEXT: &str =
-    include_str!("../../../../../src/CreatorControlSuite.App/Legal/EULA-DRAFT.txt");
-const PRIVACY_TEXT: &str =
-    include_str!("../../../../../src/CreatorControlSuite.App/Legal/PRIVACY-DRAFT.txt");
-
-#[derive(Debug, Clone, Serialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct LegalDocument {
-    pub id: String,
-    pub version: String,
-    pub title: String,
-    pub text: String,
-    pub draft: bool,
-}
-
-pub fn legal_documents() -> Vec<LegalDocument> {
-    vec![
-        LegalDocument {
-            id: "eula".into(),
-            version: CURRENT_EULA_VERSION.into(),
-            title: "Endbenutzer-Lizenzvereinbarung".into(),
-            text: EULA_TEXT.into(),
-            draft: true,
-        },
-        LegalDocument {
-            id: "privacy".into(),
-            version: CURRENT_PRIVACY_VERSION.into(),
-            title: "Datenschutzhinweise".into(),
-            text: PRIVACY_TEXT.into(),
-            draft: true,
-        },
-    ]
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "PascalCase")]
-pub struct LegalConsentState {
-    #[serde(default)]
-    pub eula_version: Option<String>,
-    #[serde(default)]
-    pub eula_accepted_at: Option<DateTime<Utc>>,
-    #[serde(default)]
-    pub privacy_version: Option<String>,
-    #[serde(default)]
-    pub privacy_acknowledged_at: Option<DateTime<Utc>>,
-}
-
-impl LegalConsentState {
-    pub fn required(&self) -> bool {
-        self.eula_accepted_at.is_none()
-            || self.privacy_acknowledged_at.is_none()
-            || self.eula_version.as_deref() != Some(CURRENT_EULA_VERSION)
-            || self.privacy_version.as_deref() != Some(CURRENT_PRIVACY_VERSION)
-    }
-}
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "PascalCase")]
@@ -244,21 +183,6 @@ impl SetupStore {
         write_atomic(&self.root.join(file), value)
     }
 
-    pub fn legal_consent(&self) -> Result<LegalConsentState, String> {
-        self.read(LEGAL_CONSENT_FILE)
-    }
-
-    pub fn accept_legal(&self, now: DateTime<Utc>) -> Result<LegalConsentState, String> {
-        let state = LegalConsentState {
-            eula_version: Some(CURRENT_EULA_VERSION.into()),
-            eula_accepted_at: Some(now),
-            privacy_version: Some(CURRENT_PRIVACY_VERSION.into()),
-            privacy_acknowledged_at: Some(now),
-        };
-        self.write(LEGAL_CONSENT_FILE, &state)?;
-        Ok(state)
-    }
-
     pub fn first_run(&self) -> Result<FirstRunState, String> {
         self.read(FIRST_RUN_FILE)
     }
@@ -320,39 +244,6 @@ pub fn write_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn csharp_consent_file_is_accepted_and_version_change_requires_consent_again() {
-        let dir = tempfile::tempdir().unwrap();
-        let store = SetupStore::new(dir.path());
-        assert!(store.legal_consent().unwrap().required());
-        std::fs::write(
-            dir.path().join(LEGAL_CONSENT_FILE),
-            r#"{"EulaVersion":"draft-2026-07-13","EulaAcceptedAt":"2026-08-01T10:00:00+00:00","PrivacyVersion":"draft-2026-07-13","PrivacyAcknowledgedAt":"2026-08-01T10:00:00Z"}"#,
-        )
-        .unwrap();
-        assert!(!store.legal_consent().unwrap().required());
-        std::fs::write(
-            dir.path().join(LEGAL_CONSENT_FILE),
-            r#"{"EulaVersion":"draft-2026-01-01","EulaAcceptedAt":"2026-08-01T10:00:00Z","PrivacyVersion":"draft-2026-07-13","PrivacyAcknowledgedAt":"2026-08-01T10:00:00Z"}"#,
-        )
-        .unwrap();
-        assert!(store.legal_consent().unwrap().required());
-        let now = Utc::now();
-        store.accept_legal(now).unwrap();
-        let raw: Value =
-            serde_json::from_slice(&std::fs::read(dir.path().join(LEGAL_CONSENT_FILE)).unwrap())
-                .unwrap();
-        assert_eq!(raw["EulaVersion"], CURRENT_EULA_VERSION);
-        assert_eq!(raw["PrivacyVersion"], CURRENT_PRIVACY_VERSION);
-        assert!(raw["PrivacyAcknowledgedAt"].is_string());
-        assert!(!store.legal_consent().unwrap().required());
-        std::fs::write(dir.path().join(LEGAL_CONSENT_FILE), "{").unwrap();
-        assert!(store.legal_consent().unwrap_err().contains("beschädigt"));
-        let docs = legal_documents();
-        assert_eq!(docs[0].title, "Endbenutzer-Lizenzvereinbarung");
-        assert!(docs[1].text.contains("DATENSCHUTZ") || docs[1].text.contains("Datenschutz"));
-    }
 
     #[test]
     fn first_run_state_matches_csharp_rules() {

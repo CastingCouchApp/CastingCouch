@@ -15,7 +15,6 @@ import {
 import { queryKeys, tauriInvoke } from "../lib/api";
 import { Profiles } from "../features/settings/Profiles";
 import { ChatAppearanceSettings } from "../features/settings/ChatAppearanceSettings";
-import { LegalDocuments } from "../features/settings/LegalDocuments";
 import { DataBackup } from "../features/settings/DataBackup";
 
 export const Route = createFileRoute("/settings")({
@@ -95,7 +94,6 @@ function SettingsPage() {
                 onApplied={() => setProfileRevision((value) => value + 1)}
             />
             <DataBackup />
-            <LegalDocuments />
         </>
     );
 }

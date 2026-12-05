@@ -1,21 +1,19 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tauriInvoke } from "../../lib/api";
-import type { FirstRunDraft, LegalDocument } from "../../lib/command-contract";
+import type { FirstRunDraft } from "../../lib/command-contract";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Card } from "../ui/card";
 
 export type SetupStatus = {
-    consentRequired: boolean;
     firstRunRequired: boolean;
-    documents: LegalDocument[];
     draft: FirstRunDraft | null;
     warnings: string[];
 };
 const key = ["setup-status"];
 
-/** Startup order of the WPF app: legal consent, then first-run wizard, then the app. */
+/** First-run wizard before the app (WPF `FirstRunWindow`). */
 export function SetupGate({
     children,
     onCompleted,
@@ -38,7 +36,7 @@ export function SetupGate({
             </main>
         );
     const data = status.data;
-    if (!data?.consentRequired && !data?.firstRunRequired) return <>{children}</>;
+    if (!data?.firstRunRequired) return <>{children}</>;
     return (
         <main className="flex min-h-screen items-start justify-center bg-window p-6 font-app text-text">
             <Card className="w-full max-w-2xl space-y-4">
@@ -47,11 +45,7 @@ export function SetupGate({
                         {warning}
                     </p>
                 ))}
-                {data.consentRequired ? (
-                    <LegalConsent documents={data.documents} />
-                ) : (
-                    data.draft && <FirstRunWizard initial={data.draft} onCompleted={onCompleted} />
-                )}
+                {data.draft && <FirstRunWizard initial={data.draft} onCompleted={onCompleted} />}
             </Card>
         </main>
     );
@@ -69,90 +63,6 @@ function useSetupMutation<T>(fn: (value: T) => Promise<SetupStatus>) {
 }
 
 const quit = () => void tauriInvoke("quit_app");
-
-export function LegalDocumentView({ documents }: { documents: LegalDocument[] }) {
-    const [tab, setTab] = useState(0);
-    const doc = documents[tab];
-    return (
-        <div className="space-y-2">
-            <div role="tablist" className="flex gap-2">
-                {documents.map((d, index) => (
-                    <button
-                        key={d.id}
-                        role="tab"
-                        aria-selected={index === tab}
-                        className={index === tab ? "font-semibold underline" : ""}
-                        onClick={() => setTab(index)}
-                    >
-                        {d.id === "eula" ? "EULA" : "Datenschutz"}
-                    </button>
-                ))}
-            </div>
-            {doc && (
-                <section role="tabpanel" aria-label={doc.title}>
-                    <h3 className="font-semibold">
-                        {doc.title} <span className="text-xs text-text-secondary">({doc.version})</span>
-                    </h3>
-                    <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded border border-border p-3 text-sm">
-                        {doc.text}
-                    </pre>
-                </section>
-            )}
-            {documents.some((d) => d.draft) && (
-                <p className="text-sm text-text-secondary">
-                    Hinweis: Die mitgelieferten Rechtstexte sind technische Entwürfe und vor einer
-                    Veröffentlichung juristisch zu prüfen.
-                </p>
-            )}
-        </div>
-    );
-}
-
-function LegalConsent({ documents }: { documents: LegalDocument[] }) {
-    const [eula, setEula] = useState(false);
-    const [privacy, setPrivacy] = useState(false);
-    const [error, setError] = useState("");
-    const accept = useSetupMutation(() =>
-        tauriInvoke<SetupStatus>("accept_legal_documents", {
-            eulaAccepted: eula,
-            privacyAcknowledged: privacy,
-        }),
-    );
-    return (
-        <>
-            <h1 className="text-xl font-semibold">Rechtliche Hinweise</h1>
-            <p className="text-text-secondary">Vor der Nutzung müssen die aktuellen Dokumente bestätigt werden.</p>
-            <LegalDocumentView documents={documents} />
-            <label className="block">
-                <input type="checkbox" checked={eula} onChange={(e) => setEula(e.target.checked)} /> Ich
-                akzeptiere die Endbenutzer-Lizenzvereinbarung.
-            </label>
-            <label className="block">
-                <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} /> Ich
-                habe die Datenschutzhinweise zur Kenntnis genommen.
-            </label>
-            {(error || accept.error) && <p role="alert">{error || String(accept.error)}</p>}
-            <div className="flex justify-end gap-2">
-                <Button variant="ghost" onClick={quit}>
-                    Beenden
-                </Button>
-                <Button
-                    disabled={accept.isPending}
-                    onClick={() => {
-                        if (!eula || !privacy) {
-                            setError("Bitte beide Bestätigungen aktivieren.");
-                            return;
-                        }
-                        setError("");
-                        accept.mutate(undefined);
-                    }}
-                >
-                    Bestätigen und fortfahren
-                </Button>
-            </div>
-        </>
-    );
-}
 
 const steps = ["Willkommen", "Branding", "OBS", "Overlay", "Abschluss"];
 

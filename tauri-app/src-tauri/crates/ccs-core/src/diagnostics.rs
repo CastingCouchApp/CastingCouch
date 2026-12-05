@@ -30,8 +30,6 @@ pub struct Readiness {
 #[derive(Debug, Clone, Default)]
 pub struct ReadinessFacts {
     pub settings_error: Option<String>,
-    pub consent_required: bool,
-    pub legal_drafts: bool,
     pub first_run_required: bool,
     pub data_root_error: Option<String>,
     pub log_error: Option<String>,
@@ -66,30 +64,6 @@ pub fn evaluate(facts: &ReadinessFacts) -> Readiness {
                 .settings_error
                 .clone()
                 .unwrap_or_else(|| "settings.json ist gültig.".into()),
-            true,
-        ),
-        check(
-            "Rechtliche Bestätigung",
-            !facts.consent_required,
-            true,
-            if facts.consent_required {
-                "Offen"
-            } else {
-                "Bestätigt"
-            }
-            .into(),
-            true,
-        ),
-        check(
-            "Rechtstexte",
-            !facts.legal_drafts,
-            true,
-            if facts.legal_drafts {
-                "Entwurf – vor Veröffentlichung juristisch prüfen."
-            } else {
-                "Final"
-            }
-            .into(),
             true,
         ),
         check(
@@ -373,23 +347,24 @@ mod tests {
         let result = evaluate(&good);
         assert!(result.ready);
         assert_eq!(result.score, 100);
-        let drafts = evaluate(&ReadinessFacts {
-            legal_drafts: true,
+        assert!(result.checks.iter().all(|c| !c.area.starts_with("Recht")));
+        let wizard = evaluate(&ReadinessFacts {
+            first_run_required: true,
             ..good.clone()
         });
-        assert!(!drafts.ready);
-        let row = drafts
+        assert!(wizard.ready);
+        let row = wizard
             .checks
             .iter()
-            .find(|c| c.area == "Rechtstexte")
+            .find(|c| c.area == "Ersteinrichtung")
             .unwrap();
-        assert_eq!((row.status.as_str(), row.blocking), ("Warnung", true));
+        assert_eq!((row.status.as_str(), row.blocking), ("Warnung", false));
         let warn_only = evaluate(&ReadinessFacts {
             recent_crash_reports: 2,
             ..good.clone()
         });
         assert!(warn_only.ready);
-        assert_eq!(warn_only.score, (8 * 100 + 60) / 9);
+        assert_eq!(warn_only.score, (6 * 100 + 60) / 7);
         let broken = evaluate(&ReadinessFacts {
             overlay_error: Some("Port belegt".into()),
             ..good

@@ -17,7 +17,7 @@ vi.mock("../../lib/api", async (original) => ({
         cmd === "startup_error"
             ? Promise.resolve(null)
             : cmd === "setup_status"
-              ? Promise.resolve({ consentRequired: false, firstRunRequired: false, documents: [], draft: null, warnings: [] })
+              ? Promise.resolve({ firstRunRequired: false, draft: null, warnings: [] })
               : cmd === "overlay_runtime_status"
               ? Promise.resolve({ running: true, error: null })
               : invokeMock(cmd, args),

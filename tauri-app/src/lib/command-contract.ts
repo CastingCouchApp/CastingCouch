@@ -1,8 +1,6 @@
 import type {AlertDefinition, UpdatePackage} from "./api";
 export type FirstRunDraft = { displayName: string; channelName: string; obsHost: string; obsPort: number; startScene: string; liveScene: string; pauseScene: string; endScene: string; overlayRoot: string };
 
-export type LegalDocument = { id: string; version: string; title: string; text: string; draft: boolean };
-
 export type AudioBatchResult = { applied: number; failed: Array<string>; message: string };
 
 export type NotificationItem = { timestamp: string; severity: string; message: string; isRead: boolean };
@@ -348,8 +346,6 @@ export type CommandInvocation =
   | [command: "spotify_api_inspector", args: { filter: string }]
   | [command: "open_diagnostics_folder", args: { folder: string }]
   | [command: "setup_status", args?: Record<string, never>]
-  | [command: "legal_documents", args?: Record<string, never>]
-  | [command: "accept_legal_documents", args: { eulaAccepted: boolean; privacyAcknowledged: boolean }]
   | [command: "complete_first_run", args: { draft: FirstRunDraft }]
   | [command: "quit_app", args?: Record<string, never>]
   | [command: "startup_error", args?: Record<string, never>]

@@ -3135,7 +3135,6 @@ pub(super) fn test_app_with_clients(
             dashboard_asset_choices,
             dashboard_obs_preview,
             setup_status,
-            accept_legal_documents,
             complete_first_run,
             diagnostics_snapshot,
             create_support_package,
@@ -4380,7 +4379,7 @@ fn profile_apply_rejects_occupied_port_and_restarts_server_on_success() {
 }
 
 #[test]
-fn setup_gates_require_consent_then_first_run_and_persist_csharp_files() {
+fn first_run_wizard_has_no_legal_gate_and_persists_csharp_files() {
     tauri::async_runtime::block_on(async {
         let root = tempfile::tempdir().unwrap();
         let app = test_app(root.path().into());
@@ -4388,37 +4387,14 @@ fn setup_gates_require_consent_then_first_run_and_persist_csharp_files() {
             .build()
             .unwrap();
         let status = call(&window, "setup_status", json!({})).unwrap();
-        assert_eq!(status["consentRequired"], true);
+        assert!(status.get("consentRequired").is_none());
+        assert!(status.get("documents").is_none());
         assert_eq!(status["firstRunRequired"], true);
-        assert_eq!(status["documents"][0]["id"], "eula");
         assert_eq!(status["draft"]["obsPort"], 4455);
-        let error = call(
-            &window,
-            "accept_legal_documents",
-            json!({"eulaAccepted":true,"privacyAcknowledged":false}),
-        )
-        .unwrap_err();
-        assert_eq!(error, "Bitte beide Bestätigungen aktivieren.");
-        // The wizard cannot complete before the legal gate.
+        assert!(call(&window, "legal_documents", json!({})).is_err());
         let mut draft = status["draft"].clone();
         draft["displayName"] = json!("Couch TV");
         draft["channelName"] = json!("couchtv");
-        assert!(call(
-            &window,
-            "complete_first_run",
-            json!({"draft":draft.clone()})
-        )
-        .is_err());
-        call(
-            &window,
-            "accept_legal_documents",
-            json!({"eulaAccepted":true,"privacyAcknowledged":true}),
-        )
-        .unwrap();
-        let consent: Value =
-            serde_json::from_slice(&std::fs::read(root.path().join("legal-consent.json")).unwrap())
-                .unwrap();
-        assert_eq!(consent["EulaVersion"], "draft-2026-07-13");
         draft["obsPort"] = json!(70000);
         assert_eq!(
             call(
@@ -4432,8 +4408,8 @@ fn setup_gates_require_consent_then_first_run_and_persist_csharp_files() {
         assert!(!root.path().join("first-run.json").exists());
         draft["obsPort"] = json!(4460);
         let done = call(&window, "complete_first_run", json!({"draft":draft})).unwrap();
-        assert_eq!(done["consentRequired"], false);
         assert_eq!(done["firstRunRequired"], false);
+        assert!(!root.path().join("legal-consent.json").exists());
         let settings: Value =
             serde_json::from_slice(&std::fs::read(root.path().join("settings.json")).unwrap())
                 .unwrap();
@@ -4546,7 +4522,9 @@ fn diagnostics_report_readiness_runtime_and_write_a_redacted_support_package() {
             |area: &str| checks.iter().find(|c| c["area"] == area).unwrap()["status"].clone();
         assert_eq!(status("Konfiguration"), "OK");
         assert_eq!(status("Update Public Key"), "OK");
-        assert_eq!(status("Rechtliche Bestätigung"), "Warnung");
+        assert!(checks
+            .iter()
+            .all(|c| c["area"] != "Rechtliche Bestätigung" && c["area"] != "Rechtstexte"));
         // The test app has no overlay server.
         assert_eq!(status("Overlay-Server"), "Fehler");
         assert_eq!(snapshot["readiness"]["ready"], false);
