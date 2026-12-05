@@ -44,6 +44,11 @@ panic = "abort"
 codegen-units = 1
 lto = true
 
+# Build scripts and proc-macros only: stripping them breaks dlopen with the
+# macOS 27 linker ("mis-aligned LINKEDIT string pool"). The app binary is unaffected.
+[profile.release.build-override]
+strip = "none"
+
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 tempfile = "3"

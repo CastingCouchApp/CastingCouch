@@ -112,7 +112,7 @@ Offen bleibt die gesamte Installations-/Betriebsabnahme auf Windows und macOS: D
 
 ## macOS-Smoke-Test des App-Bundles (5. Dezember 2026)
 
-Debug-Bundle `CastingCouch.app` (macOS 27.2.1, aarch64) aus `npx tauri build --debug --bundles app`, gestartet außerhalb des Repositorys mit isoliertem Datenordner `CASTINGCOUCH_DATA_ROOT=<temp>`. Ergebnis:
+Debug- und Release-Bundle `CastingCouch.app` (macOS 27.2.1, aarch64) aus `npx tauri build [--debug] --bundles app`, jeweils gestartet außerhalb des Repositorys mit isoliertem Datenordner `CASTINGCOUCH_DATA_ROOT=<temp>`. Ergebnis:
 
 - Start ohne Repository-Zugriff; Overlay-Server auf `127.0.0.1:8765`, `/health` ok, `/view/default` und `/editor/default` liefern die eingebetteten Seiten.
 - Im Datenordner entstehen C#-kompatibel `settings.json`, `installation-state.json` (`StartCount` 1 → 2 nach Neustart), `active-session.json`, `notifications.json`, `Logs/suite-yyyyMMdd.jsonl`, `Overlay/`, `StreamHistory/`, `Backups/`, `CrashReports/`.
@@ -120,7 +120,7 @@ Debug-Bundle `CastingCouch.app` (macOS 27.2.1, aarch64) aus `npx tauri build --d
 - Nach hartem Beenden (`kill -9`) erzeugt der nächste Start `CrashReports/crash-*.json` („Die vorherige Sitzung wurde unerwartet beendet.“) und eine Log-Warnung.
 - Ohne aktivierte Option wird kein LaunchAgent angelegt.
 
-Nicht abgedeckt: Bedienung der Oberfläche, echte Dienste, Windows, signiertes Release-Paket und tatsächliches Update. Der lokale Release-Build scheiterte an defekten Proc-Macro-Dylibs der lokalen Toolchain („mis-aligned LINKEDIT string pool“, `lto`/`codegen-units = 1`); das CI-Release-Packaging ist davon unabhängig. Diese Punkte bleiben Teil der Nutzerabnahme (M5).
+Beide Bundles bestehen alle Punkte. Der lokale Release-Build scheiterte zunächst, weil der macOS-27-Linker gestrippte Proc-Macro-Dylibs nicht laden kann („mis-aligned LINKEDIT string pool“); `[profile.release.build-override] strip = "none"` behebt das, das ausgelieferte Binary ist davon nicht betroffen. Nicht abgedeckt: Bedienung der Oberfläche, echte Dienste, Windows, signiertes/notarisiertes Paket und tatsächliches Update – Teil der Nutzerabnahme (M5).
 
 ## Nächste Umsetzungsschritte
 
