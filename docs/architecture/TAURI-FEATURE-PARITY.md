@@ -125,7 +125,7 @@ Beide Bundles bestehen alle Punkte. Der lokale Release-Build scheiterte zunächs
 ## Nächste Umsetzungsschritte
 
 1. M1–M4 sind implementiert und automatisiert geprüft (Rust-Workspace, Frontend-Vitest, TypeScript-Verträge).
-2. M5 (Nutzer): installierte Windows-/macOS-Pakete aus der Release-Pipeline mit echten Konten/OBS durchgehen und die Abnahme-Checkboxen setzen – insbesondere Datenmigration, Verbindungen, OBS-Browserquellen, Chat/Musik/Alerts, Autostart/Infobereich, dauerhafter Twitch-Login und tatsächlicher Updateabschluss.
+2. M5 (Nutzer, [Checkliste](../guides/TAURI-ACCEPTANCE-CHECKLIST.md)): installierte Windows-/macOS-Pakete aus der Release-Pipeline mit echten Konten/OBS durchgehen und die Abnahme-Checkboxen setzen – insbesondere Datenmigration, Verbindungen, OBS-Browserquellen, Chat/Musik/Alerts, Autostart/Infobereich, dauerhafter Twitch-Login und tatsächlicher Updateabschluss.
 3. Danach Cutover-Entscheidung; bis dahin bleibt WPF verfügbar.
 
 Details und Abschlusskriterien je Meilenstein: [Umsetzungsplan](TAURI-IMPLEMENTATION-PLAN.md).
