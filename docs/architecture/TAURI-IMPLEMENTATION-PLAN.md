@@ -8,7 +8,7 @@ Stand: 5. Dezember 2026. **M1–M4 sind implementiert und automatisiert geprüft
 
 Die ausgewählten C#-Funktionen in Tauri auf Windows und macOS vollständig bedienbar machen: vorhandene Daten kompatibel übernehmen, OBS/Twitch/Musik verbinden, Overlay/Chat/Alerts im Stream verwenden, Unterbrechungen und Neustart beherrschen und Installation einschließlich Updateabschluss nachweisen. Jede verbleibende Funktionslücke erhält einen abgegrenzten Nutzerablauf, eine C#-Referenz und überprüfbare Abschlusskriterien. Erst nach dokumentierter Betriebsabnahme ist der Wechsel von WPF zulässig.
 
-Workflow/Automatisierungsmodul, externe Steuerung/Multi-PC und kommerzielle Lizenzierung bleiben ausgeschlossen. Musikautomationen, lokale IPC, erforderliche interne OBS-Operationen und verlustfreie historische Einstellungen bleiben erhalten. Keine neue Funktion wird allein aus einem alten Dokumentationsversprechen abgeleitet.
+Workflow/Automatisierungsmodul, externe Steuerung/Multi-PC, jegliche Lizenzierung und Rechtstexte/Zustimmungsdialoge bleiben ausgeschlossen (Nutzerentscheidung 5. Dezember 2026). Musikautomationen, lokale IPC, erforderliche interne OBS-Operationen und verlustfreie historische Einstellungen bleiben erhalten. Keine neue Funktion wird allein aus einem alten Dokumentationsversprechen abgeleitet.
 
 ## Was bereits vorhanden ist
 
@@ -28,7 +28,7 @@ Die [Feature-Matrix](TAURI-FEATURE-PARITY.md) enthält 53 ausgewählte Pakete; a
 | Bedienpult DA2 | Implementiert: Streamende/Raid, bestätigter Streamstart, Vorprüfung, App-Journal, Szenen-/Audio-/Raid-/Profil-Schnellzugriffe, Dienste-Karte, Musikaktionen; app-weite TitleBar-Widgets. |
 | OBS3–OBS6 | Implementiert einschließlich Audiokategorie-/Gruppenaktionen, Schnellpegeln und Audioprofilen (OBS5). |
 | AL1 / AL2 | Implementiert: Audioausgangsauswahl (lokale Vorschau per `setSinkId`), animierte Vorschau, OBS-Text-/Medienausspielung wie der C#-`ObsAlertRenderer`. C# spielte `SoundPath`/`Animation` ebenfalls nicht separat in OBS aus. |
-| SYS1 / SYS2 / SYS4 | Implementiert: Ersteinrichtung, Rechtstexte mit versionierter Zustimmung, Backups mit Vorschau/verifizierter Wiederherstellung, Legacy-Import. |
+| SYS1 / SYS2 / SYS4 | Implementiert: Ersteinrichtung, Backups mit Vorschau/verifizierter Wiederherstellung, Legacy-Import. |
 | SYS5 / SYS6 / SYS7 | Implementiert: Diagnose (Readiness, JSONL-Logs, Crashberichte, Supportpaket, Spotify-API-Inspektor), Updateabschluss im Journal, Desktopoptionen (Autostart, Infobereich), Theme-Beschreibungen, TitleBar-Widgets. |
 | O2 / O5 / TW3 | Implementiert; offen ist die praktische Prüfung (Widgets im OBS-Betrieb, Browserquellen, dauerhafter Webchat-Login). |
 | Sämtliche Pakete (M5) | **Nutzeraufgabe:** installierte Windows-/macOS-Abnahme einschließlich echter Verbindungen, Fehler/Wiederanlauf, Persistenz, Autostart/Infobereich und tatsächlichem Updateabschluss. Erfolgreiches CI-Packaging allein ist kein Installationsnachweis. |

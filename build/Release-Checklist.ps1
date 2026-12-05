@@ -13,8 +13,6 @@ $OptionalButRecommended = @(
 )
 foreach($Relative in $RequiredFiles){if(-not(Test-Path -LiteralPath (Join-Path $Root $Relative))){$Failures.Add("Fehlt: $Relative")}}
 foreach($Relative in $OptionalButRecommended){if(-not(Test-Path -LiteralPath (Join-Path $Root $Relative))){Write-Host "Hinweis: $Relative fehlt noch." -ForegroundColor Yellow}}
-$DraftFiles=Get-ChildItem -LiteralPath (Join-Path $Root "src\CreatorControlSuite.App\Legal") -Filter "*DRAFT*" -ErrorAction SilentlyContinue
-if($DraftFiles){$Failures.Add("Es sind noch DRAFT-Rechtstexte enthalten.")}
 $PrivateKeys=Get-ChildItem -LiteralPath $Root -Recurse -Include "*private*.pem","*.pfx","*.p12" -ErrorAction SilentlyContinue | Where-Object {$_.FullName -notlike "*\tools\dev-keys\*"}
 if($PrivateKeys){$Failures.Add("Private Schlüssel im Projekt gefunden.")}
 Write-Host "CastingCouch Release-Check" -ForegroundColor Cyan

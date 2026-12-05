@@ -2,7 +2,6 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:settings="clr-namespace:CreatorControlSuite.App.Views.Pages.Settings"
-             xmlns:legal="clr-namespace:CreatorControlSuite.App.Views.Pages.Legal"
              xmlns:updates="clr-namespace:CreatorControlSuite.App.Views.Pages.Updates"
              xmlns:migration="clr-namespace:CreatorControlSuite.App.Views.Pages.Migration"
              xmlns:twitch="clr-namespace:CreatorControlSuite.App.Twitch">
@@ -471,9 +470,6 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
-                    </TabItem>
-                    <TabItem Header="Rechtliches">
-                        <legal:LegalSettingsView x:Name="LegalSettingsViewHost" x:FieldModifier="public"/>
                     </TabItem>
                     <TabItem Header="Updates">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">

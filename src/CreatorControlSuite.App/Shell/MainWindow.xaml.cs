@@ -124,7 +124,6 @@ public partial class MainWindow : Window
         MusicPlayerPageViewModel musicPlayerPageViewModel,
         UpdatePageViewModel updatePageViewModel,
         MigrationPageViewModel migrationPageViewModel,
-        LegalPageViewModel legalPageViewModel,
         GeneralSettingsPageViewModel generalSettingsPageViewModel,
         TwitchGoalsPageViewModel twitchGoalsPageViewModel,
         SpotifyAutomationPageViewModel spotifyAutomationPageViewModel,
@@ -197,7 +196,6 @@ public partial class MainWindow : Window
                 });
         SettingsPageViewHost.UpdateSettingsViewHost.DataContext = _updatePageViewModel;
         SettingsPageViewHost.MigrationSettingsViewHost.DataContext = _migrationPageViewModel;
-        SettingsPageViewHost.LegalSettingsViewHost.DataContext = legalPageViewModel;
         SettingsPageViewHost.GeneralSettingsViewHost.DataContext = _generalSettingsPageViewModel;
         _generalSettingsPageViewModel.PropertyChanged += GeneralSettingsPageViewModelOnPropertyChanged;
         ServicesPageViewHost.TwitchServiceViewHost.TwitchGoalsViewHost.DataContext = _twitchGoalsPageViewModel;

@@ -9,7 +9,7 @@ Vorbereitung: Release-Pakete aus `.github/workflows/release.yml` (NSIS/MSI bzw. 
 | Win | Mac | Schritt | Matrix |
 |---|---|---|---|
 | [ ] | [x] | Installation, Start ohne Repository; zweite Instanz wird verhindert (macOS: Release-Bundle, [Smoke-Test](../architecture/TAURI-FEATURE-PARITY.md) 5.12.2026) | B2, B5 |
-| [ ] | [ ] | Rechtstexte bestätigen, Ersteinrichtung abschließen (bzw. vorhandene WPF-Daten werden ohne Wizard übernommen) | SYS1, SYS2 |
+| [ ] | [ ] | Ersteinrichtung abschließen (bzw. vorhandene WPF-Daten werden ohne Wizard übernommen) | SYS1 |
 | [ ] | [ ] | Vorhandene WPF-Daten: Einstellungen, Profile, Layouts, Chat-Verlauf sichtbar; Legacy-Import mit Vorschau | B4, SYS3, SYS4 |
 | [ ] | [ ] | Backup erstellen, Vorschau prüfen, wiederherstellen | SYS4 |
 | [ ] | [ ] | OBS verbinden; Szenen, Quellen, Audio (Gruppen, Schnellpegel, Profile), Profile/Szenensammlungen/Übergänge | OBS1–OBS6 |
@@ -24,7 +24,6 @@ Vorbereitung: Release-Pakete aus `.github/workflows/release.yml` (NSIS/MSI bzw. 
 | [ ] | [ ] | App beenden, neu starten: Daten und Verbindungen bleiben erhalten | B4, B5 |
 | [ ] | [ ] | Signiertes Update von Version N auf N+1 installieren; Journal meldet „Update abgeschlossen“ | SYS6 |
 
-Außerhalb der Technik vor Veröffentlichung:
+Außerhalb der Technik:
 
-- [ ] EULA und Datenschutzhinweise juristisch prüfen und die Entwurfsversion (`draft-2026-07-13`) ersetzen.
 - [ ] Cutover-Entscheidung: WPF-Release einstellen oder parallel weiterführen.

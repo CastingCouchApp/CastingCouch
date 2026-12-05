@@ -24,7 +24,6 @@ using CreatorControlSuite.Core.Configuration;
 using CreatorControlSuite.Core.Diagnostics;
 using CreatorControlSuite.Core.Eventing;
 using CreatorControlSuite.Core.Ipc;
-using CreatorControlSuite.Core.Legal;
 using CreatorControlSuite.Core.Logging;
 using CreatorControlSuite.Core.Migration;
 using CreatorControlSuite.Core.Modules;
@@ -165,17 +164,6 @@ public partial class App : Application
             }
 
             MainWindow = _host.Services.GetRequiredService<MainWindow>();
-
-            ILegalConsentService legalService = _host.Services.GetRequiredService<ILegalConsentService>();
-            if (await legalService.IsConsentRequiredAsync())
-            {
-                var legalWindow = new LegalConsentWindow(legalService);
-                if (legalWindow.ShowDialog() != true)
-                {
-                    Shutdown();
-                    return;
-                }
-            }
 
             IFirstRunService firstRunService =
                 _host.Services.GetRequiredService<IFirstRunService>();

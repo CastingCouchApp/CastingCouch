@@ -1113,7 +1113,7 @@ public sealed class ArchitectureGuardTests
             mainWindowXaml,
             StringComparison.Ordinal);
         Assert.Contains("<settings:GeneralSettingsView", settingsPageXaml);
-        Assert.Contains("<legal:LegalSettingsView", settingsPageXaml);
+        Assert.DoesNotContain("LegalSettingsView", settingsPageXaml, StringComparison.Ordinal);
         Assert.Contains("<updates:UpdateSettingsView", settingsPageXaml);
         Assert.Contains("<migration:MigrationSettingsView", settingsPageXaml);
         Assert.DoesNotContain(

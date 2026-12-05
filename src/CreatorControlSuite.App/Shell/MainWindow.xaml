@@ -8,7 +8,6 @@
         xmlns:about="clr-namespace:CreatorControlSuite.App.Views.Pages.About"
         xmlns:updates="clr-namespace:CreatorControlSuite.App.Views.Pages.Updates"
         xmlns:migration="clr-namespace:CreatorControlSuite.App.Views.Pages.Migration"
-        xmlns:legal="clr-namespace:CreatorControlSuite.App.Views.Pages.Legal"
         xmlns:settings="clr-namespace:CreatorControlSuite.App.Views.Pages.Settings"
         xmlns:twitchgoals="clr-namespace:CreatorControlSuite.App.Views.Pages.Twitch"
         xmlns:spotify="clr-namespace:CreatorControlSuite.App.Views.Pages.Spotify"

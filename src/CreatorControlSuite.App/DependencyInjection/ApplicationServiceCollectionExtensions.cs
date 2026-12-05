@@ -13,7 +13,6 @@ using CreatorControlSuite.Core.Configuration;
 using CreatorControlSuite.Core.Diagnostics;
 using CreatorControlSuite.Core.Eventing;
 using CreatorControlSuite.Core.Ipc;
-using CreatorControlSuite.Core.Legal;
 using CreatorControlSuite.Core.Logging;
 using CreatorControlSuite.Core.Migration;
 using CreatorControlSuite.Core.Profiles;
@@ -57,11 +56,6 @@ public static class ApplicationServiceCollectionExtensions
         services.AddSingleton<ExternalAlertActivityService>();
         services.AddSingleton<IIpcCommandRouter, AppIpcCommandRouter>();
         services.AddSingleton<ILocalIpcServer, NamedPipeIpcServer>();
-        services.AddSingleton<ILegalConsentService>(
-            new LegalConsentService(
-                Path.Combine(localAppData, "legal-consent.json"),
-                Path.Combine(AppContext.BaseDirectory, "Legal")));
-        services.AddSingleton<ILegalDocumentLauncher, LegalDocumentLauncher>();
         services.AddSingleton<IUpdateSignatureVerifier>(
             new RsaUpdateSignatureVerifier(
                 Path.Combine(AppContext.BaseDirectory, "Keys", "update-public.pem")));
@@ -77,7 +71,6 @@ public static class ApplicationServiceCollectionExtensions
             new InstallerSelfTestService(
                 provider.GetRequiredService<ISettingsStore>(),
                 provider.GetRequiredService<ISettingsValidator>(),
-                provider.GetRequiredService<ILegalConsentService>(),
                 localAppData));
         services.AddSingleton<IBetaReadinessService, BetaReadinessService>();
         services.AddSingleton<IStartupDependencyValidationService, StartupDependencyValidationService>();
@@ -141,7 +134,6 @@ public static class ApplicationServiceCollectionExtensions
                 provider.GetRequiredService<IUpdateService>(),
                 currentVersionProvider));
         services.AddSingleton<MigrationPageViewModel>();
-        services.AddSingleton<LegalPageViewModel>();
         services.AddSingleton<GeneralSettingsPageViewModel>();
         services.AddSingleton<TwitchGoalsPageViewModel>();
         services.AddSingleton<SpotifyAutomationPageViewModel>();

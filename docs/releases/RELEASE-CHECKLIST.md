@@ -15,8 +15,6 @@
 - [ ] Update-Manifest und Paket geprüft
 
 ## Recht
-- [ ] EULA juristisch geprüft
-- [ ] Datenschutzhinweise juristisch geprüft
 - [ ] Spotify-Nutzungsmodell, Attribution und kommerzielle Freigabe schriftlich geprüft
 - [ ] Spotify-Development-/Extended-Quota-Modus und aktuelle API-Grenzen geprüft
 

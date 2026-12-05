@@ -107,7 +107,6 @@ Agent-gestützter Release-Flow: Skill `release` unter `.agents/skills/release/` 
 | Build / Installer | [`docs/build/`](docs/build/) |
 | Releases | [`docs/releases/`](docs/releases/) |
 | Changelogs | [`docs/changelogs/`](docs/changelogs/) |
-| Legal / Open Source | [`docs/licensing/`](docs/licensing/) |
 | Betrieb | [`docs/operations/`](docs/operations/) |
 | Guides | [`docs/guides/`](docs/guides/) |
 

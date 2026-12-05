@@ -1,12 +1,11 @@
 using CreatorControlSuite.Core.Configuration;
-using CreatorControlSuite.Core.Legal;
 using CreatorControlSuite.Core.Validation;
 namespace CreatorControlSuite.Core.Diagnostics;
 
-public sealed class InstallerSelfTestService(ISettingsStore settings, ISettingsValidator validator, ILegalConsentService legal, string dataRoot) : IInstallerSelfTestService
+public sealed class InstallerSelfTestService(ISettingsStore settings, ISettingsValidator validator, string dataRoot) : IInstallerSelfTestService
 {
     private readonly ISettingsStore _settings = settings; private readonly ISettingsValidator _validator = validator;
-    private readonly ILegalConsentService _legal = legal; private readonly string _dataRoot = dataRoot;
+    private readonly string _dataRoot = dataRoot;
 
     public async Task<InstallerSelfTestReport> RunAsync(CancellationToken ct = default)
     {
@@ -14,16 +13,12 @@ public sealed class InstallerSelfTestService(ISettingsStore settings, ISettingsV
         FileCheck(items, "Hauptprogramm", "CreatorControlSuite.App.exe");
         FileCheck(items, "CommandClient", "CreatorControlSuite.CommandClient.exe");
         FileCheck(items, "Updater", "CreatorControlSuite.Updater.exe");
-        DirCheck(items, "Legal-Ordner", "Legal"); DirCheck(items, "Keys-Ordner", "Keys");
+        DirCheck(items, "Keys-Ordner", "Keys");
         CheckWritableDirectory(items, "Lokaler Datenordner", _dataRoot);
         ValidationReport validation = _validator.Validate(await _settings.LoadAsync(ct));
         items.Add(new("Konfiguration", validation.IsValid ? InstallerSelfTestStatus.Passed : InstallerSelfTestStatus.Failed,
             validation.IsValid ? "Konfiguration ist gültig." : $"{validation.Issues.Count} Problem(e) erkannt.",
             validation.IsValid ? "" : "Systemdiagnose → Konfiguration öffnen."));
-        bool legal = await _legal.IsConsentRequiredAsync(ct);
-        items.Add(new("Rechtliche Bestätigung", legal ? InstallerSelfTestStatus.Warning : InstallerSelfTestStatus.Passed,
-            legal ? "Aktuelle Rechtstexte wurden noch nicht bestätigt." : "Bestätigung ist aktuell.",
-            legal ? "EULA und Datenschutzhinweise bestätigen." : ""));
         return new(started, DateTimeOffset.Now, !items.Any(x => x.Status == InstallerSelfTestStatus.Failed), items);
     }
     private static void FileCheck(ICollection<InstallerSelfTestItem> items, string name, string file)

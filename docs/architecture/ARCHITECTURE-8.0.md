@@ -40,10 +40,9 @@ Persistenz, Netzwerkzugriffe, Timer und Domänenorchestrierung. Sie wird
 strangler-artig in vertikale Features zerlegt. Neue Features dürfen diese
 Schuld nicht vergrößern.
 
-Die Anwendung enthält keine kommerzielle Laufzeit-Lizenzierung mehr. Editionen,
-Aktivierung, Lizenzserver und Feature-Gates wurden entfernt; alle Funktionen
-und Themes sind verfügbar. Die Wahl einer Open-Source-Lizenz bleibt eine
-rechtliche Repository-Entscheidung und ist kein Laufzeitdienst.
+Die Anwendung enthält keine Lizenzierung, keine eingeschränkten Versionen und
+keine Rechtstexte/Zustimmungsdialoge. Editionen, Aktivierung, Lizenzserver und
+Feature-Gates wurden entfernt; alle Funktionen und Themes sind verfügbar.
 
 ## Sicherheitsrelevante Datenflüsse
 
@@ -113,9 +112,6 @@ Backup-Liste und Restore-Zustand liegen damit nicht mehr in `MainWindow`.
 Legacy-Erkennung und -Import liegen analog in `MigrationSettingsView` und
 `MigrationPageViewModel`; die Shell stellt nur den Reload-Callback nach einem
 erfolgreichen Import bereit.
-Rechtliche Dokumente werden über `LegalSettingsView`,
-`LegalPageViewModel` und den testbaren `ILegalDocumentLauncher` geöffnet; die
-Shell kennt weder Dokumentpfade noch Prozessstart.
 Allgemeine Angaben, Theme-Auswahl und Verbindungs-Watchdog liegen in
 `GeneralSettingsView` und `GeneralSettingsPageViewModel`. Mapping,
 Intervallgrenzen und Live-Themewechsel sind unabhängig von der Shell testbar.

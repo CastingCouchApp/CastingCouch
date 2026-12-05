@@ -16,7 +16,6 @@ Stand: 28. Juli 2026
 | QA-01 | Fehlende Protokoll-, Agent- und UI-Integrationstests | Hoch | Hoch | QA/Engineering | Contract-/Integrationstests und Coverage-Gates | Globale Coverage-Ratsche und CI-blockierendes 90-%-Branch-Gate für kritische Dateien implementiert; `FileUpdateTransaction` erreicht 100 % Branch-Coverage. Agent-Routenverträge, 401-/403-Ausführung, RFC-7807-Fehler, Payload-Limits und Secret-Leakage sowie Overlay/Update, Named Pipe und Spotify-, Twitch- und OBS-Verträge sind geprüft; reale Plattform-E2E weiter offen |
 | REL-01 | Kein SBOM-/Provenance-/Dependency-Gate | Hoch | Mittel | Release | CI-Artefakte und verpflichtende Security-Jobs | Implementiert, erster CI-Nachweis offen |
 | OPS-01 | Redaction und Support-Paket nur teilweise nachgewiesen | Hoch | Mittel | Operations | Positivliste und Secret-Redaction-Tests | Behoben |
-| COM-01 | Open-Source-Lizenz und Legal-Texte nicht final | Kritisch | Hoch | Product/Legal | Root-LICENSE, Drittanbieter-Notices und freigegebene Rechtstexte liegen vor | Laufzeit-Lizenzierung entfernt, Entscheidung extern blockiert |
 | COM-02 | Spotify-Richtlinien können Streaming-, Overlay- und kommerzielle Nutzung untersagen oder einschränken | Kritisch | Hoch | Product/Legal | Schriftliche Freigabe bzw. belastbares Compliance-Konzept; andernfalls Spotify aus der freigegebenen Distribution entfernen | Offen, Verkaufsblocker |
 
 Verkaufsfreigabe ist nur zulässig, wenn keine offenen kritischen oder hohen

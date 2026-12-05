@@ -25,7 +25,7 @@ beforeEach(() => {
                     readiness: {
                         checks: [
                             { area: "Konfiguration", status: "OK", detail: "settings.json ist gültig.", blocking: false },
-                            { area: "Rechtstexte", status: "Warnung", detail: "Entwurf", blocking: true },
+                            { area: "Ersteinrichtung", status: "Warnung", detail: "Offen", blocking: true },
                         ],
                         score: 80,
                         ready: false,
@@ -66,7 +66,7 @@ it("shows readiness, modules and runtime and creates a support package", async (
     show();
     expect(await screen.findByText("1 Blocker · Gesamtscore: 80")).toBeInTheDocument();
     const table = screen.getByRole("table", { name: "Readiness" });
-    expect(within(table).getByText("Rechtstexte")).toBeInTheDocument();
+    expect(within(table).getByText("Ersteinrichtung")).toBeInTheDocument();
     expect(within(table).getByText("Blocker")).toBeInTheDocument();
     expect(screen.getByText(/Verbindung abgelehnt/)).toBeInTheDocument();
     expect(screen.getByText(/120 MB/)).toBeInTheDocument();
